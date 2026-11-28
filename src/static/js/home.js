@@ -68,11 +68,14 @@ function renderMovies(movies, container, append = false) {
             ? movie.release_date.substring(0, 4)
             : "N/A";
 
+        const isComingSoon =
+        movie.release_date &&
+        new Date(`${movie.release_date}T00:00:00`) > new Date();
         const rating = Number(movie.vote_average || 0).toFixed(1);
 
         return `
             <article
-                class="movie-card"
+                class="movie-card ${isComingSoon ? "coming-soon-card" : ""}"
                 data-movie-id="${movie.tmdb_id}"
                 tabindex="0"
                 role="button"
@@ -96,6 +99,23 @@ function renderMovies(movies, container, append = false) {
                             <div class="poster-placeholder">NO POSTER</div>
                         `
                     }
+                    ${isComingSoon ? `
+                        <svg
+                            class="coming-soon-lightning"
+                            viewBox="0 0 100 150"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                        >
+                            <path
+                                class="lightning-glow"
+                                d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
+                            />
+                            <path
+                                class="lightning-core"
+                                d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
+                            />
+                        </svg>
+                    ` : ""}
 
                     <div class="poster-overlay">
                         <span>★ ${rating}</span>
@@ -1057,10 +1077,13 @@ async function loadMoodMovies(mood, page = 1) {
             const rating = Number(
                 movie.vote_average || 0
             ).toFixed(1);
+            const isComingSoon =
+            movie.release_date &&
+            new Date(`${movie.release_date}T00:00:00`) > new Date();
 
             return `
                 <article
-                    class="movie-card"
+                    class="movie-card ${isComingSoon ? "coming-soon-card" : ""}"
                     data-movie-id="${movie.tmdb_id}"
                     tabindex="0"
                     role="button"
@@ -1083,10 +1106,29 @@ async function loadMoodMovies(mood, page = 1) {
                             : `<div class="poster-placeholder">NO POSTER</div>`
                         }
 
+                                                ${isComingSoon ? `
+                            <svg
+                                class="coming-soon-lightning"
+                                viewBox="0 0 100 150"
+                                preserveAspectRatio="none"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    class="lightning-glow"
+                                    d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
+                                />
+                                <path
+                                    class="lightning-core"
+                                    d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
+                                />
+                            </svg>
+                        ` : ""}
+
                         <div class="poster-overlay">
                             <span>★ ${rating}</span>
                             <span class="view-film">VIEW FILM ↗</span>
                         </div>
+
                     </div>
 
                     <div class="movie-info">
