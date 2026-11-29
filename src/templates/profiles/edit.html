@@ -95,7 +95,40 @@
         </div>
 
     </form>
+    <div class="form-section" style="margin-top: 50px; border: 1px solid #642b43; padding: 25px;">
+        <h2 style="color: #c45b70;">Danger Zone</h2>
 
+        <p>
+            Deleting your account is permanent. Your profile, ratings,
+            reviews, diary entries, watchlist, notifications and messages
+            will be deleted.
+        </p>
+
+        <form method="POST"
+            action="{{ url_for('profiles.delete_account') }}"
+            onsubmit="return confirm('Are you absolutely sure you want to permanently delete your account?');">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="confirm-username">
+                Type your username to confirm:
+            </label>
+
+            <input
+                type="text"
+                id="confirm-username"
+                name="confirm_username"
+                class="profile-input"
+                required
+                autocomplete="off"
+            >
+
+            <button type="submit"
+                    style="background: #8b263e; color: white; padding: 12px 22px; border: none; cursor: pointer; margin-top: 15px;">
+                Delete My Account
+            </button>
+        </form>
+    </div>
 </section>
 
 {% endblock %}

@@ -1,12 +1,13 @@
 import json
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import current_user, login_required
+from flask_login import current_user, login_required, logout_user
 from sqlalchemy import or_
-from wtforms.validators import ValidationError
-from flask import abort
+
 from src.extensions import db
 from src.forms import ProfileForm
-from src.models import User
+from src.models import User, Message
+from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
 
 profiles = Blueprint("profiles", __name__)
