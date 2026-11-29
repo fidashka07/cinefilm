@@ -121,6 +121,49 @@ def edit_profile():
         )
 
     return render_template("profiles/edit.html", form=form)
+@profiles.post("/profile/delete")
+@login_required
+def delete_account():
+    confirmation = request.form.get("confirm_username", "").strip()
+
+    if confirmation != current_user.username:
+        flash("Username confirmation does not match.", "error")
+        return redirect(url_for("profiles.edit_profile"))
+
+    user_id = current_user.id
+
+    try:
+        # Delete sent and received messages.
+        Message.query.filter(
+            or_(
+                Message.sender_id == user_id,
+                Message.recipient_id == user_id,
+            )
+        ).delete(synchronize_session=False)
+
+        # Delete follower/following relationships.
+        db.session.execute(
+            db.delete(user_follows).where(
+                or_(
+                    user_follows.c.follower_id == user_id,
+                    user_follows.c.followed_id == user_id,
+                )
+            )
+        )
+
+        # Delete the user and related ORM-cascaded records.
+        db.session.delete(current_user)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        flash("Account deletion failed. Please try again.", "error")
+        return redirect(url_for("profiles.edit_profile"))
+
+    logout_user()
+    flash("Your account has been permanently deleted.", "success")
+
+    return redirect("/")
 
 PEOPLE_LIMIT = 48
 
