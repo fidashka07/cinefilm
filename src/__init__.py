@@ -10,6 +10,7 @@ from src.extensions import (
     migrate,
 )
 from src.routes.auth import auth
+from src.routes.messages import messages
 from src.routes.movies import movies
 from src.routes.notifications import notifications
 from src.routes.profiles import profiles
@@ -40,6 +41,7 @@ def create_app(config_class=Config):
     app.register_blueprint(movies)
     app.register_blueprint(profiles)
     app.register_blueprint(notifications)
+    app.register_blueprint(messages)
 
     @app.route("/")
     def index():

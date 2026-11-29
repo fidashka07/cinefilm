@@ -105,3 +105,12 @@ class ProfileForm(FlaskForm):
     top_actors = TextAreaField("Top 5 actors")
 
     submit = SubmitField("Save changes")
+
+
+class MessageForm(FlaskForm):
+    body = TextAreaField(
+        "Message",
+        validators=[DataRequired(), Length(max=1000)],
+    )
+
+    submit = SubmitField("Send")

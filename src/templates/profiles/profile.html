@@ -72,6 +72,11 @@
 
     {% endif %}
 
+    <a href="{{ url_for('messages.conversation', username=profile.username) }}"
+       class="follow-btn following-btn message-btn">
+        Message
+    </a>
+
 {% endif %}
             {% if profile.bio %}
                 <p class="profile-bio">{{ profile.bio }}</p>

@@ -1,11 +1,13 @@
 import json
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import or_
 from wtforms.validators import ValidationError
 from flask import abort
 from src.extensions import db
 from src.forms import ProfileForm
 from src.models import User
+from src.routes.auth import is_safe_redirect_url
 
 profiles = Blueprint("profiles", __name__)
 
@@ -119,6 +121,47 @@ def edit_profile():
 
     return render_template("profiles/edit.html", form=form)
 
+PEOPLE_LIMIT = 48
+
+
+def _escape_like(value):
+    return (
+        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    )
+
+
+@profiles.get("/people")
+def people():
+    query = request.args.get("q", "").strip()[:50]
+
+    users_query = User.query
+
+    if current_user.is_authenticated:
+        users_query = users_query.filter(User.id != current_user.id)
+
+    if query:
+        pattern = f"%{_escape_like(query)}%"
+        users_query = users_query.filter(
+            or_(
+                User.username.ilike(pattern, escape="\\"),
+                User.display_name.ilike(pattern, escape="\\"),
+            )
+        )
+
+    users = users_query.order_by(User.username).limit(PEOPLE_LIMIT).all()
+
+    return render_template("profiles/people.html", users=users, query=query)
+
+
+def _after_follow_redirect(username):
+    target = request.form.get("next")
+
+    if target and is_safe_redirect_url(target):
+        return redirect(target)
+
+    return redirect(url_for("profiles.view_profile", username=username))
+
+
 @profiles.post("/u/<string:username>/follow")
 @login_required
 def follow_user(username):
@@ -133,7 +176,7 @@ def follow_user(username):
         db.session.commit()
         flash(f"You are now following {user.username}.", "success")
 
-    return redirect(url_for("profiles.view_profile", username=username))
+    return _after_follow_redirect(username)
 
 
 @profiles.post("/u/<string:username>/unfollow")
@@ -146,7 +189,7 @@ def unfollow_user(username):
         db.session.commit()
         flash(f"You unfollowed {user.username}.", "success")
 
-    return redirect(url_for("profiles.view_profile", username=username))
+    return _after_follow_redirect(username)
 
 
 @profiles.get("/u/<string:username>/followers")

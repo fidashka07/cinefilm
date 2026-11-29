@@ -1,5 +1,6 @@
 from src.models.diary_entry import DiaryEntry
 from src.models.genre import Genre
+from src.models.message import Message
 from src.models.movie import Movie
 from src.models.notification import Notification
 from src.models.rating import Rating
@@ -10,6 +11,7 @@ from src.models.watchlist_entry import WatchlistEntry
 __all__ = [
     "DiaryEntry",
     "Genre",
+    "Message",
     "Movie",
     "Notification",
     "Rating",

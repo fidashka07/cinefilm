@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ other.display_name or other.username }} — Messages | CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="profile-page">
+
+    <div class="conversation-header">
+
+        <a href="{{ url_for('messages.inbox') }}" class="conversation-back">← Inbox</a>
+
+        <a href="{{ url_for('profiles.view_profile', username=other.username) }}"
+           class="conversation-user">
+
+            <div class="follower-avatar">
+                {% if other.avatar_url %}
+                    <img src="{{ other.avatar_url }}" alt="">
+                {% else %}
+                    {{ other.username[0]|upper }}
+                {% endif %}
+            </div>
+
+            <div>
+                <h2>{{ other.display_name or other.username }}</h2>
+                <span>@{{ other.username }}</span>
+            </div>
+
+        </a>
+
+    </div>
+
+    <div class="chat-thread" id="chat-thread">
+
+        {% for message in thread %}
+
+            <div class="chat-bubble {% if message.sender_id == current_user.id %}chat-mine{% else %}chat-theirs{% endif %}">
+                <p>{{ message.body }}</p>
+                <span class="chat-time" title="UTC">
+                    {{ message.created_at.strftime('%d %b, %H:%M') }}
+                    {% if message.sender_id == current_user.id and message.read_at %}· Seen{% endif %}
+                </span>
+            </div>
+
+        {% else %}
+
+            <p class="empty-profile">
+                No messages yet. Say hello to {{ other.display_name or other.username }}!
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('messages.conversation', username=other.username) }}"
+          class="chat-form">
+
+        {{ form.csrf_token }}
+
+        <textarea
+            name="body"
+            rows="2"
+            maxlength="1000"
+            placeholder="Write a message…"
+            aria-label="Message"
+            required
+        >{{ form.body.data or '' }}</textarea>
+
+        <button type="submit" class="follow-btn">Send</button>
+
+    </form>
+
+    {% for error in form.body.errors %}
+        <p class="chat-error">{{ error }}</p>
+    {% endfor %}
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var thread = document.getElementById("chat-thread");
+        if (thread) {
+            thread.scrollTop = thread.scrollHeight;
+        }
+    })();
+</script>
+{% endblock %}
