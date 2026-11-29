@@ -15,8 +15,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
 
 {% block styles %}{% endblock %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
-
 <body>
 
     <!-- CINEMATIC LOADING SCREEN -->
