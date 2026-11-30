@@ -31,6 +31,3 @@ def test_unknown_route_returns_404(client):
     response = client.get("/this-page-does-not-exist")
 
     assert response.status_code == 404
-
-def test_fail_on_purpose():
-    assert 1 == 2
