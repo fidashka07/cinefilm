@@ -1,1 +1,0 @@
-# CineFilm - Flask movie app
