@@ -77,6 +77,11 @@
         Message
     </a>
 
+    <a href="{{ url_for('profiles.taste_match', username=profile.username) }}"
+       class="follow-btn message-btn taste-match-btn">
+        ✦ Taste Match
+    </a>
+
 {% endif %}
             {% if profile.bio %}
                 <p class="profile-bio">{{ profile.bio }}</p>

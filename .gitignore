@@ -31,4 +31,8 @@ htmlcov/
 
 # Operating system
 .DS_Store
-Thumbs.db
+Thumbs.db.env
+.venv/
+instance/
+*.db
+__pycache__/

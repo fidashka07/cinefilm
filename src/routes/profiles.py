@@ -9,6 +9,7 @@ from src.forms import ProfileForm
 from src.models import User, Message
 from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
+from src.services.taste_match import compare_users
 
 profiles = Blueprint("profiles", __name__)
 
@@ -22,6 +23,31 @@ def view_profile(username):
         profile=user,
         is_owner=current_user.is_authenticated
         and current_user.id == user.id,
+    )
+
+
+@profiles.get("/u/<string:username>/taste-match")
+@login_required
+def taste_match(username):
+    other = User.query.filter_by(username=username).first_or_404()
+
+    if other.id == current_user.id:
+        flash(
+            "Taste Match compares you with other members. "
+            "Visit someone else's profile to try it.",
+            "error",
+        )
+        return redirect(
+            url_for("profiles.view_profile", username=current_user.username)
+        )
+
+    match = compare_users(current_user._get_current_object(), other)
+
+    return render_template(
+        "profiles/taste_match.html",
+        match=match,
+        me=current_user,
+        other=other,
     )
 
 
