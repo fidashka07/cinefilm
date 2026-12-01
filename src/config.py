@@ -11,13 +11,10 @@ load_dotenv(BASE_DIR / ".env")
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
 
-    # SMTP settings for password resets and message notifications.
-    MAIL_SERVER = os.getenv("MAIL_SERVER")
-    MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
-    MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "true").lower() == "true"
-    MAIL_USERNAME = os.getenv("MAIL_USERNAME")
-    MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
-    MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER") or MAIL_USERNAME
+    # Brevo API settings for transactional emails.
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY")
+    MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER")
+    MAIL_DEFAULT_NAME = os.getenv("MAIL_DEFAULT_NAME", "CINEFILM")
 
     database_url = os.getenv("DATABASE_URL", "sqlite:///cinefilm.db")
 

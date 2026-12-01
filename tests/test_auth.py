@@ -106,11 +106,9 @@ def test_forgot_password_sends_reset_email(app, client, monkeypatch):
     from src.routes import auth as auth_routes
 
     app.config.update(
-        MAIL_SERVER="smtp.example.com",
-        MAIL_PORT=587,
-        MAIL_USERNAME="test-user",
-        MAIL_PASSWORD="test-password",
+        BREVO_API_KEY="test-brevo-key",
         MAIL_DEFAULT_SENDER="noreply@example.com",
+        MAIL_DEFAULT_NAME="CINEFILM",
     )
 
     client.post(
