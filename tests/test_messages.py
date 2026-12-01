@@ -239,3 +239,22 @@ def test_round_trip_between_two_accounts(client, users):
     page = client.get("/messages/bob").data
     assert b"pong" in page
     assert b"Seen" in page
+
+
+
+def test_sending_message_triggers_email_notification(client, users, monkeypatch):
+    from src.routes import messages as message_routes
+
+    sent = {}
+
+    def fake_send_email(recipient, subject, body):
+        sent.update(recipient=recipient, subject=subject, body=body)
+        return True
+
+    monkeypatch.setattr(message_routes, "send_email", fake_send_email)
+    login(client, "alice")
+    client.post("/messages/bob", data={"body": "Hello from Alice"})
+
+    assert sent["recipient"] == "bob@example.com"
+    assert "New message from Alice A" in sent["subject"]
+    assert "Hello from Alice" in sent["body"]

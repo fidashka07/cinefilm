@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from src.extensions import db, limiter
 from src.forms import MessageForm
 from src.models import Message, User
+from src.services.email_service import send_email
 
 messages = Blueprint("messages", __name__, url_prefix="/messages")
 
@@ -108,6 +109,32 @@ def conversation(username):
             )
         )
         db.session.commit()
+
+        recipient_email = (other.email or "").strip()
+        email_sent = False
+        if recipient_email:
+            conversation_url = url_for(
+                "messages.conversation",
+                username=current_user.username,
+                _external=True,
+            )
+            email_sent = send_email(
+                recipient_email,
+                f"New message from {current_user.display_name or current_user.username} on CINEFILM",
+                "You have received a new message on CINEFILM.\n\n"
+                f"From: {current_user.display_name or current_user.username} (@{current_user.username})\n"
+                f"Message: {form.body.data.strip()[:300]}\n\n"
+                f"Open your conversation: {conversation_url}\n\n"
+                "Log in to CINEFILM to reply.",
+            )
+
+        if email_sent:
+            flash("Message sent. An email notification was sent too.", "success")
+        else:
+            flash(
+                "Message sent in CINEFILM, but the email notification could not be sent.",
+                "info",
+            )
 
         return redirect(
             url_for("messages.conversation", username=other.username)

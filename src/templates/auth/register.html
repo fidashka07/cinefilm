@@ -24,7 +24,7 @@
 
             <div>
                 {{ form.username.label }}
-                {{ form.username(placeholder="Choose a username") }}
+                {{ form.username(placeholder="Choose a username", autocomplete="username") }}
                 {% for error in form.username.errors %}
                     <p>{{ error }}</p>
                 {% endfor %}
@@ -40,7 +40,11 @@
 
             <div>
                 {{ form.password.label }}
-                {{ form.password(placeholder="At least 8 characters") }}
+                {{ form.password(placeholder="At least 8 characters", id="password", autocomplete="new-password") }}
+                <div class="password-strength" aria-live="polite">
+                    Password strength: <strong id="password-strength-label">—</strong>
+                    <div class="password-strength-track"><span id="password-strength-fill"></span></div>
+                </div>
                 {% for error in form.password.errors %}
                     <p>{{ error }}</p>
                 {% endfor %}
@@ -48,7 +52,7 @@
 
             <div>
                 {{ form.confirm_password.label }}
-                {{ form.confirm_password(placeholder="Confirm your password") }}
+                {{ form.confirm_password(placeholder="Confirm your password", autocomplete="new-password") }}
                 {% for error in form.confirm_password.errors %}
                     <p>{{ error }}</p>
                 {% endfor %}
@@ -63,5 +67,11 @@
         </p>
     </main>
 
+    <style>
+        .password-strength { margin-top: 8px; font-size: 13px; }
+        .password-strength-track { height: 5px; margin-top: 6px; background: #ddd; border-radius: 5px; overflow: hidden; }
+        .password-strength-track span { display: block; width: 0; height: 100%; transition: width .2s ease; background: #c94b4b; }
+    </style>
+    <script src="{{ url_for('static', filename='js/password_strength.js') }}"></script>
 </body>
 </html>
