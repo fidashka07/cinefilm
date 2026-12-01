@@ -113,10 +113,12 @@ def conversation(username):
         recipient_email = (other.email or "").strip()
         email_sent = False
         if recipient_email:
-            conversation_url = url_for(
-                "messages.conversation",
-                username=current_user.username,
-                _external=True,
+            conversation_url = (
+                "https://cinefilm-c1ec.onrender.com"
+                + url_for(
+                    "messages.conversation",
+                    username=other.username,
+                )
             )
             email_sent = send_email(
                 recipient_email,
