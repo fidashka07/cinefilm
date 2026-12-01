@@ -16,7 +16,12 @@
         <p>Make your corner of CINEFILM yours.</p>
     </div>
 
-    <form method="POST" class="profile-form">
+    <form
+        method="POST"
+        enctype="multipart/form-data"
+        class="profile-form"
+        id="profile-edit-form"
+    >
 
         {{ form.hidden_tag() }}
 
@@ -29,8 +34,39 @@
             <label>{{ form.bio.label }}</label>
             {{ form.bio(class="profile-input profile-textarea", placeholder="Tell us about your relationship with cinema...") }}
 
-            <label>{{ form.avatar_url.label }}</label>
-            {{ form.avatar_url(class="profile-input", placeholder="https://...") }}
+            <div class="avatar-upload-section">
+                <label for="avatar-input">Profile picture</label>
+
+                <div class="avatar-preview-container">
+                    <img
+                        id="avatar-preview"
+                        src="{{ current_user.avatar_url or url_for('static', filename='images/cinefilm_logo.jpg') }}"
+                        alt="Profile picture preview"
+                        class="avatar-preview"
+                    >
+                </div>
+
+                {{ form.avatar(
+                    id="avatar-input",
+                    class="profile-input",
+                    accept="image/jpeg,image/png,image/webp"
+                ) }}
+
+                <p class="form-hint">
+                    JPG, PNG or WebP. Maximum size: 5 MB.
+                </p>
+
+                {% if current_user.avatar_url %}
+                    <button
+                        type="submit"
+                        form="remove-avatar-form"
+                        class="remove-avatar-btn"
+                        onclick="return confirm('Are you sure you want to remove your profile picture?');"
+                    >
+                        Remove profile picture
+                    </button>
+                {% endif %}
+            </div>
         </div>
 
         <div class="form-section">
@@ -53,26 +89,28 @@
 
             <label>{{ form.top_movies.label }}</label>
 
-        <div class="top-movie-picker">
-            <input
-                type="text"
-                id="top-movie-search"
-                class="profile-input"
-                placeholder="Search for a movie..."
-                autocomplete="off"
-            >
+            <div class="top-movie-picker">
+                <input
+                    type="text"
+                    id="top-movie-search"
+                    class="profile-input"
+                    placeholder="Search for a movie..."
+                    autocomplete="off"
+                >
 
-            <div id="top-movie-search-results" class="top-movie-search-results"></div>
+                <div id="top-movie-search-results" class="top-movie-search-results"></div>
 
-            <p class="form-hint">Select up to 5 movies. You can remove or replace them anytime.</p>
+                <p class="form-hint">
+                    Select up to 5 movies. You can remove or replace them anytime.
+                </p>
 
-            <div id="selected-top-movies" class="selected-top-movies"></div>
+                <div id="selected-top-movies" class="selected-top-movies"></div>
 
-            {{ form.top_movies(
-                id="top-movies-data",
-                style="display: none;"
-            ) }}
-        </div>
+                {{ form.top_movies(
+                    id="top-movies-data",
+                    style="display: none;"
+                ) }}
+            </div>
 
             <label>{{ form.top_actors.label }}</label>
             {{ form.top_actors(class="profile-input profile-textarea", placeholder="Leonardo DiCaprio\nCatherine Zeta-Jones\n...") }}
@@ -95,6 +133,19 @@
         </div>
 
     </form>
+
+    {# Separate form for avatar removal — outside the profile form #}
+    {% if current_user.avatar_url %}
+        <form
+            id="remove-avatar-form"
+            method="POST"
+            action="{{ url_for('profiles.remove_avatar') }}"
+            style="display: none;"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        </form>
+    {% endif %}
+
     <div class="form-section" style="margin-top: 50px; border: 1px solid #642b43; padding: 25px;">
         <h2 style="color: #c45b70;">Danger Zone</h2>
 
@@ -104,10 +155,11 @@
             will be deleted.
         </p>
 
-        <form method="POST"
+        <form
+            method="POST"
             action="{{ url_for('profiles.delete_account') }}"
-            onsubmit="return confirm('Are you absolutely sure you want to permanently delete your account?');">
-
+            onsubmit="return confirm('Are you absolutely sure you want to permanently delete your account?');"
+        >
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <label for="confirm-username">
@@ -123,16 +175,57 @@
                 autocomplete="off"
             >
 
-            <button type="submit"
-                    style="background: #8b263e; color: white; padding: 12px 22px; border: none; cursor: pointer; margin-top: 15px;">
+            <button
+                type="submit"
+                style="background: #8b263e; color: white; padding: 12px 22px; border: none; cursor: pointer; margin-top: 15px;"
+            >
                 Delete My Account
             </button>
         </form>
     </div>
+
 </section>
 
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/top_movies.js') }}"></script>
+
+<script>
+    const avatarInput = document.getElementById("avatar-input");
+    const avatarPreview = document.getElementById("avatar-preview");
+
+    let currentPreviewUrl = null;
+
+    avatarInput.addEventListener("change", function () {
+        const file = this.files[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Please select a JPG, PNG or WebP image.");
+            this.value = "";
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image must be smaller than 5 MB.");
+            this.value = "";
+            return;
+        }
+
+        if (currentPreviewUrl) {
+            URL.revokeObjectURL(currentPreviewUrl);
+        }
+
+        currentPreviewUrl = URL.createObjectURL(file);
+        avatarPreview.src = currentPreviewUrl;
+    });
+</script>
 {% endblock %}

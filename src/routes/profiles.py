@@ -10,6 +10,7 @@ from src.models import User, Message
 from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
 from src.services.taste_match import compare_users
+from src.services.avatar_storage import upload_avatar, delete_avatar
 
 profiles = Blueprint("profiles", __name__)
 
@@ -57,8 +58,8 @@ def edit_profile():
     form = ProfileForm()
 
     if form.validate_on_submit():
-        for field in ("avatar_url", "website_url", "instagram_url"):
-            value = getattr(form, field).data.strip()
+        for field in ("website_url", "instagram_url"):
+            value = (getattr(form, field).data or "").strip()
 
             if value and not value.startswith(("https://", "http://")):
                 form.errors.setdefault(field, []).append(
@@ -67,20 +68,33 @@ def edit_profile():
 
         if form.errors:
             return render_template("profiles/edit.html", form=form)
+        uploaded_avatar_url = None
 
-        current_user.display_name = form.display_name.data.strip() or None
-        current_user.bio = form.bio.data.strip() or None
-        current_user.avatar_url = form.avatar_url.data.strip() or None
-        current_user.website_url = form.website_url.data.strip() or None
-        current_user.instagram_url = form.instagram_url.data.strip() or None
+        if form.avatar.data and form.avatar.data.filename:
+            try:
+                uploaded_avatar_url = upload_avatar(form.avatar.data)
+            except Exception:
+                flash(
+                    "Could not upload your profile picture. Please try again.",
+                    "error",
+                )
+                return render_template("profiles/edit.html", form=form)
+
+        current_user.display_name = (form.display_name.data or "").strip() or None
+        current_user.bio = (form.bio.data or "").strip() or None
+
+        if uploaded_avatar_url:
+            current_user.avatar_url = uploaded_avatar_url
+
+        current_user.website_url = (form.website_url.data or "").strip() or None
+        current_user.instagram_url = (form.instagram_url.data or "").strip() or None
 
         current_user.favorite_genres = [
             item.strip()
-            for item in form.favorite_genres.data.splitlines()
-            if item.strip()
+            for item in (form.favorite_genres.data or "").splitlines()            if item.strip()
         ][:10]
 
-        raw_top_movies = form.top_movies.data.strip()
+        raw_top_movies = (form.top_movies.data or "").strip()
 
         try:
             selected_movies = json.loads(raw_top_movies) if raw_top_movies else []
@@ -115,7 +129,7 @@ def edit_profile():
 
         current_user.top_actors = [
             item.strip()
-            for item in form.top_actors.data.splitlines()
+            for item in (form.top_actors.data or "").splitlines()
             if item.strip()
         ][:5]
 
@@ -130,7 +144,6 @@ def edit_profile():
     if not form.is_submitted():
         form.display_name.data = current_user.display_name or ""
         form.bio.data = current_user.bio or ""
-        form.avatar_url.data = current_user.avatar_url or ""
         form.website_url.data = current_user.website_url or ""
         form.instagram_url.data = current_user.instagram_url or ""
 
@@ -147,6 +160,35 @@ def edit_profile():
         )
 
     return render_template("profiles/edit.html", form=form)
+
+@profiles.post("/profile/avatar/remove")
+@login_required
+def remove_avatar():
+    old_avatar_url = current_user.avatar_url
+
+    if not old_avatar_url:
+        flash("You don't have a profile picture to remove.", "info")
+        return redirect(url_for("profiles.edit_profile"))
+
+    # Remove the avatar from the user's profile first.
+    current_user.avatar_url = None
+    db.session.commit()
+
+    # Try to delete the old image from Cloudinary.
+    try:
+        delete_avatar(old_avatar_url)
+    except Exception:
+        flash(
+            "Your profile picture was removed, but the stored image "
+            "could not be deleted.",
+            "warning",
+        )
+        return redirect(url_for("profiles.edit_profile"))
+
+    flash("Your profile picture has been removed.", "success")
+
+    return redirect(url_for("profiles.edit_profile"))
+
 @profiles.post("/profile/delete")
 @login_required
 def delete_account():

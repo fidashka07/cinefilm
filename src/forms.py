@@ -1,4 +1,5 @@
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField, FileAllowed
 from wtforms import BooleanField, PasswordField, StringField, SubmitField
 from wtforms.validators import (
     DataRequired,
@@ -83,9 +84,15 @@ class ProfileForm(FlaskForm):
         validators=[Optional(), Length(max=500)],
     )
 
-    avatar_url = StringField(
-        "Profile picture URL",
-        validators=[Optional(), Length(max=500)],
+    avatar = FileField(
+        "Profile picture",
+        validators=[
+            Optional(),
+            FileAllowed(
+                ["jpg", "jpeg", "png", "webp"],
+                "Only JPG, PNG and WebP images are allowed.",
+            ),
+        ],
     )
 
     website_url = StringField(

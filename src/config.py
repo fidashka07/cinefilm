@@ -39,3 +39,4 @@ class Config:
     TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
     WTF_CSRF_ENABLED = True
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
