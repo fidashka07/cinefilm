@@ -1,0 +1,1 @@
+CI workflow is configured with GitHub Actions.
