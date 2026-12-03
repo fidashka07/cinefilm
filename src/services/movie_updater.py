@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_
 
@@ -43,7 +43,7 @@ class MovieUpdater:
         return updated
 
     def _get_interacted_movies(self):
-        cutoff = datetime.now(UTC) - timedelta(hours=24)
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
 
         statement = (
             db.select(Movie)
@@ -115,7 +115,7 @@ class MovieUpdater:
                 "catalog_movies_updated": catalog_count,
                 "interacted_movies_updated": details_count,
                 "interacted_movies_failed": failed_count,
-                "completed_at": datetime.now(UTC).isoformat(),
+                "completed_at": datetime.now(timezone.utc).isoformat(),
             }
 
         except Exception:

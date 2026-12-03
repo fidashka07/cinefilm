@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from src.extensions import db
 
@@ -24,7 +24,7 @@ class WatchlistEntry(db.Model):
 
     added_at = db.Column(
         db.DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
+        default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
 

@@ -100,6 +100,10 @@ class FakeTMDB:
 class ScriptedRandom(random.Random):
     """A Random whose first page choice is fixed."""
 
+    def __new__(cls, first_page, seed=1):
+        # Python 3.10's Random.__new__ accepts at most one argument.
+        return super().__new__(cls, seed)
+
     def __init__(self, first_page, seed=1):
         super().__init__(seed)
         self.first_page = first_page

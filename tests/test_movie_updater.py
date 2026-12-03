@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from src.extensions import db
 from src.models import (
@@ -60,7 +60,7 @@ def create_old_movie():
         title="Old Movie",
         vote_average=7.0,
         vote_count=100,
-        updated_at=datetime.now(UTC) - timedelta(days=2),
+        updated_at=datetime.now(timezone.utc) - timedelta(days=2),
     )
 
     db.session.add(movie)

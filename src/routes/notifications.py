@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, render_template
 from flask_login import current_user, login_required
@@ -55,7 +55,7 @@ def mark_read(notification_id):
     if notification is None:
         return jsonify({"error": "Notification not found."}), 404
 
-    notification.read_at = datetime.now(UTC)
+    notification.read_at = datetime.now(timezone.utc)
     db.session.commit()
 
     return jsonify({"message": "Notification marked as read."})
@@ -71,7 +71,7 @@ def mark_all_read():
         )
     ).all()
 
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
 
     for entry in entries:
         entry.read_at = now

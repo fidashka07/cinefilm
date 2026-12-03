@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 
 from src.extensions import db
 from src.models import Movie, Notification, User, WatchlistEntry

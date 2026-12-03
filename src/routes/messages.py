@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from flask import Blueprint, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
@@ -146,7 +146,7 @@ def conversation(username):
         sender_id=other.id,
         recipient_id=current_user.id,
         read_at=None,
-    ).update({"read_at": datetime.now(UTC)})
+    ).update({"read_at": datetime.now(timezone.utc)})
     db.session.commit()
 
     thread = (
