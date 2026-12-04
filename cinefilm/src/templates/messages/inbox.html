@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Messages — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="profile-page">
+
+    <div class="section-heading">
+        <span class="eyebrow">INBOX</span>
+        <h1>Messages</h1>
+    </div>
+
+    <div class="followers-list">
+
+        {% for item in conversations %}
+
+            <a href="{{ url_for('messages.conversation', username=item.user.username) }}"
+               class="follower-card message-card {% if item.unread %}message-card-unread{% endif %}">
+
+                <div class="follower-avatar">
+                    {% if item.user.avatar_url %}
+                        <img src="{{ item.user.avatar_url }}" alt="">
+                    {% else %}
+                        {{ item.user.username[0]|upper }}
+                    {% endif %}
+                </div>
+
+                <div class="message-card-body">
+                    <h3>{{ item.user.display_name or item.user.username }}</h3>
+                    <span class="message-preview">
+                        {% if item.from_me %}You: {% endif %}{{ item.last_message.body|truncate(90) }}
+                    </span>
+                </div>
+
+                <div class="message-card-meta">
+                    <span>{{ item.last_message.created_at.strftime('%d %b, %H:%M') }}</span>
+                    {% if item.unread %}
+                        <span class="notification-count">{{ item.unread }}</span>
+                    {% endif %}
+                </div>
+
+            </a>
+
+        {% else %}
+
+            <p class="empty-profile">
+                No messages yet.
+                <a href="{{ url_for('profiles.people') }}">Find people</a>
+                and start a conversation from their profile.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

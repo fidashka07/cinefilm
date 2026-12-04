@@ -1,0 +1,193 @@
+/* ========================================
+   FEATURED MOVIE SLIDER
+======================================== */
+
+.hero-image {
+    position: relative;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    transition: background-image 0.5s ease;
+}
+
+.hero-image::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(16, 15, 18, 0.05),
+        rgba(16, 15, 18, 0.12) 45%,
+        rgba(16, 15, 18, 0.85)
+    );
+    pointer-events: none;
+}
+
+#hero-image > .featured-label,
+#hero-image > .featured-info {
+    position: absolute;
+    z-index: 3;
+}
+
+.hero-slider-controls,
+.hero-slide-counter {
+    position: relative;
+    z-index: 4;
+}
+
+.featured-info {
+    max-width: 520px;
+}
+
+#hero-title {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#hero-overview {
+    max-width: 430px;
+    margin-top: 14px;
+    line-height: 1.7;
+    color: rgba(255,255,255,0.75);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hero-image.is-transitioning #hero-title,
+.hero-image.is-transitioning #hero-overview {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+/* DOT NAVIGATION */
+
+.hero-slider-controls {
+    position: absolute;
+    z-index: 5;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+}
+
+#hero-prev,
+#hero-next {
+    display: none !important;
+}
+
+#hero-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+}
+
+#hero-dots .hero-dot {
+    display: block;
+    flex: 0 0 7px;
+    width: 7px !important;
+    min-width: 7px;
+    height: 7px !important;
+    min-height: 7px;
+    padding: 0 !important;
+    margin: 0;
+    border: none !important;
+    border-radius: 50% !important;
+    background: rgba(255,255,255,0.45) !important;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#hero-dots .hero-dot:hover {
+    background: rgba(255,255,255,0.8) !important;
+}
+
+#hero-dots .hero-dot.active {
+    flex-basis: 25px;
+    width: 25px !important;
+    border-radius: 10px !important;
+    background: var(--accent) !important;
+}
+
+.hero-slide-counter {
+    display: block;
+    margin-top: 15px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.65);
+}
+
+@media (max-width: 768px) {
+    .hero-slider-controls {
+        bottom: 15px;
+    }
+
+    #hero-dots {
+        gap: 7px;
+    }
+
+    #hero-overview {
+        font-size: 13px;
+    }
+}
+
+/* Keep category and movie information on separate lines */
+
+#hero-image > .featured-label {
+    display: block;
+    position: relative;
+    width: fit-content;
+    margin-bottom: 22px;
+    clear: both;
+}
+
+#hero-image > .featured-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    clear: both;
+}
+
+#hero-image #hero-year,
+#hero-image #hero-title,
+#hero-image #hero-rating,
+#hero-image #hero-overview {
+    display: block;
+    width: fit-content;
+}
+
+/* HERO CONTENT POSITIONING */
+
+#hero-image > .featured-info {
+    position: absolute;
+    top: 45px;
+    bottom: auto;
+    left: 48px;
+    right: auto;
+    text-align: left;
+    align-items: flex-start;
+}
+
+#hero-image > .featured-label {
+    position: absolute;
+    top: auto;
+    bottom: 35px;
+    left: auto;
+    right: 48px;
+    text-align: right;
+    margin: 0;
+}
+
+#hero-image > .hero-slide-counter {
+    position: absolute;
+    left: 48px;
+    bottom: 25px;
+    top: auto;
+    margin: 0;
+    z-index: 5;
+}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Find people — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="profile-page">
+
+    <div class="section-heading">
+        <span class="eyebrow">COMMUNITY</span>
+        <h1>Find people</h1>
+    </div>
+
+    <form method="GET" action="{{ url_for('profiles.people') }}" class="people-search">
+        <input
+            type="search"
+            name="q"
+            value="{{ query }}"
+            placeholder="Search by username or name"
+            maxlength="50"
+            aria-label="Search people"
+        >
+        <button type="submit" class="follow-btn">Search</button>
+    </form>
+
+    <div class="followers-list">
+
+        {% for user in users %}
+
+            <div class="follower-card people-card">
+
+                <a href="{{ url_for('profiles.view_profile', username=user.username) }}"
+                   class="people-link">
+
+                    <div class="follower-avatar">
+                        {% if user.avatar_url %}
+                            <img src="{{ user.avatar_url }}" alt="">
+                        {% else %}
+                            {{ user.username[0]|upper }}
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <h3>{{ user.display_name or user.username }}</h3>
+                        <span>@{{ user.username }} · {{ user.followers_count }} followers</span>
+                    </div>
+
+                </a>
+
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_following(user) %}
+                        <form method="POST"
+                              action="{{ url_for('profiles.unfollow_user', username=user.username) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                            <button type="submit" class="follow-btn following-btn">Following ✓</button>
+                        </form>
+                    {% else %}
+                        <form method="POST"
+                              action="{{ url_for('profiles.follow_user', username=user.username) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                            <button type="submit" class="follow-btn">+ Follow</button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('auth.login', next=request.full_path.rstrip('?')) }}"
+                       class="follow-btn people-login-btn">Log in to follow</a>
+                {% endif %}
+
+            </div>
+
+        {% else %}
+
+            <p class="empty-profile">
+                {% if query %}No one found for “{{ query }}”.{% else %}Nobody else has joined yet.{% endif %}
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

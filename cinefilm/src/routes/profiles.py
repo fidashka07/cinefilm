@@ -1,0 +1,328 @@
+import json
+
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, logout_user
+from sqlalchemy import or_
+
+from src.extensions import db
+from src.forms import ProfileForm
+from src.models import User, Message
+from src.models.associations import user_follows
+from src.routes.auth import is_safe_redirect_url
+from src.services.taste_match import compare_users
+from src.services.avatar_storage import upload_avatar, delete_avatar
+
+profiles = Blueprint("profiles", __name__)
+
+
+@profiles.route("/u/<string:username>")
+def view_profile(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    return render_template(
+        "profiles/profile.html",
+        profile=user,
+        is_owner=current_user.is_authenticated
+        and current_user.id == user.id,
+    )
+
+
+@profiles.get("/u/<string:username>/taste-match")
+@login_required
+def taste_match(username):
+    other = User.query.filter_by(username=username).first_or_404()
+
+    if other.id == current_user.id:
+        flash(
+            "Taste Match compares you with other members. "
+            "Visit someone else's profile to try it.",
+            "error",
+        )
+        return redirect(
+            url_for("profiles.view_profile", username=current_user.username)
+        )
+
+    match = compare_users(current_user._get_current_object(), other)
+
+    return render_template(
+        "profiles/taste_match.html",
+        match=match,
+        me=current_user,
+        other=other,
+    )
+
+
+@profiles.route("/profile/edit", methods=["GET", "POST"])
+@login_required
+def edit_profile():
+    form = ProfileForm()
+
+    if form.validate_on_submit():
+        for field in ("website_url", "instagram_url"):
+            value = (getattr(form, field).data or "").strip()
+
+            if value and not value.startswith(("https://", "http://")):
+                form.errors.setdefault(field, []).append(
+                    "Please enter a valid URL starting with http:// or https://."
+                )
+
+        if form.errors:
+            return render_template("profiles/edit.html", form=form)
+        uploaded_avatar_url = None
+
+        if form.avatar.data and form.avatar.data.filename:
+            try:
+                uploaded_avatar_url = upload_avatar(form.avatar.data)
+            except Exception:
+                flash(
+                    "Could not upload your profile picture. Please try again.",
+                    "error",
+                )
+                return render_template("profiles/edit.html", form=form)
+
+        current_user.display_name = (form.display_name.data or "").strip() or None
+        current_user.bio = (form.bio.data or "").strip() or None
+
+        if uploaded_avatar_url:
+            current_user.avatar_url = uploaded_avatar_url
+
+        current_user.website_url = (form.website_url.data or "").strip() or None
+        current_user.instagram_url = (form.instagram_url.data or "").strip() or None
+
+        current_user.favorite_genres = [
+            item.strip()
+            for item in (form.favorite_genres.data or "").splitlines()            if item.strip()
+        ][:10]
+
+        raw_top_movies = (form.top_movies.data or "").strip()
+
+        try:
+            selected_movies = json.loads(raw_top_movies) if raw_top_movies else []
+        except json.JSONDecodeError:
+            selected_movies = raw_top_movies.splitlines()
+
+        saved_movies = []
+
+        if isinstance(selected_movies, list):
+            for movie in selected_movies:
+                if isinstance(movie, str) and movie.strip():
+                    saved_movies.append(movie.strip())
+
+                elif isinstance(movie, dict):
+                    try:
+                        tmdb_id = int(movie.get("tmdb_id"))
+                        title = str(movie.get("title", "")).strip()
+
+                        if tmdb_id > 0 and title:
+                            saved_movies.append({
+                                "tmdb_id": tmdb_id,
+                                "title": title[:200],
+                                "poster_path": movie.get("poster_path"),
+                            })
+                    except (TypeError, ValueError):
+                        continue
+
+                if len(saved_movies) == 5:
+                    break
+
+        current_user.top_movies = saved_movies
+
+        current_user.top_actors = [
+            item.strip()
+            for item in (form.top_actors.data or "").splitlines()
+            if item.strip()
+        ][:5]
+
+        db.session.commit()
+
+        flash("Your profile has been updated.", "success")
+
+        return redirect(
+            url_for("profiles.view_profile", username=current_user.username)
+        )
+
+    if not form.is_submitted():
+        form.display_name.data = current_user.display_name or ""
+        form.bio.data = current_user.bio or ""
+        form.website_url.data = current_user.website_url or ""
+        form.instagram_url.data = current_user.instagram_url or ""
+
+        form.favorite_genres.data = "\n".join(
+            current_user.favorite_genres or []
+        )
+
+        form.top_movies.data = json.dumps(
+            current_user.top_movies or []
+        )
+
+        form.top_actors.data = "\n".join(
+            current_user.top_actors or []
+        )
+
+    return render_template("profiles/edit.html", form=form)
+
+@profiles.post("/profile/avatar/remove")
+@login_required
+def remove_avatar():
+    old_avatar_url = current_user.avatar_url
+
+    if not old_avatar_url:
+        flash("You don't have a profile picture to remove.", "info")
+        return redirect(url_for("profiles.edit_profile"))
+
+    # Remove the avatar from the user's profile first.
+    current_user.avatar_url = None
+    db.session.commit()
+
+    # Try to delete the old image from Cloudinary.
+    try:
+        delete_avatar(old_avatar_url)
+    except Exception:
+        flash(
+            "Your profile picture was removed, but the stored image "
+            "could not be deleted.",
+            "warning",
+        )
+        return redirect(url_for("profiles.edit_profile"))
+
+    flash("Your profile picture has been removed.", "success")
+
+    return redirect(url_for("profiles.edit_profile"))
+
+@profiles.post("/profile/delete")
+@login_required
+def delete_account():
+    confirmation = request.form.get("confirm_username", "").strip()
+
+    if confirmation != current_user.username:
+        flash("Username confirmation does not match.", "error")
+        return redirect(url_for("profiles.edit_profile"))
+
+    user_id = current_user.id
+
+    try:
+        # Delete sent and received messages.
+        Message.query.filter(
+            or_(
+                Message.sender_id == user_id,
+                Message.recipient_id == user_id,
+            )
+        ).delete(synchronize_session=False)
+
+        # Delete follower/following relationships.
+        db.session.execute(
+            db.delete(user_follows).where(
+                or_(
+                    user_follows.c.follower_id == user_id,
+                    user_follows.c.followed_id == user_id,
+                )
+            )
+        )
+
+        # Delete the user and related ORM-cascaded records.
+        db.session.delete(current_user)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        flash("Account deletion failed. Please try again.", "error")
+        return redirect(url_for("profiles.edit_profile"))
+
+    logout_user()
+    flash("Your account has been permanently deleted.", "success")
+
+    return redirect("/")
+
+PEOPLE_LIMIT = 48
+
+
+def _escape_like(value):
+    return (
+        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    )
+
+
+@profiles.get("/people")
+def people():
+    query = request.args.get("q", "").strip()[:50]
+
+    users_query = User.query
+
+    if current_user.is_authenticated:
+        users_query = users_query.filter(User.id != current_user.id)
+
+    if query:
+        pattern = f"%{_escape_like(query)}%"
+        users_query = users_query.filter(
+            or_(
+                User.username.ilike(pattern, escape="\\"),
+                User.display_name.ilike(pattern, escape="\\"),
+            )
+        )
+
+    users = users_query.order_by(User.username).limit(PEOPLE_LIMIT).all()
+
+    return render_template("profiles/people.html", users=users, query=query)
+
+
+def _after_follow_redirect(username):
+    target = request.form.get("next")
+
+    if target and is_safe_redirect_url(target):
+        return redirect(target)
+
+    return redirect(url_for("profiles.view_profile", username=username))
+
+
+@profiles.post("/u/<string:username>/follow")
+@login_required
+def follow_user(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    if current_user.id == user.id:
+        flash("You cannot follow yourself.", "error")
+        return redirect(url_for("profiles.view_profile", username=username))
+
+    if not current_user.is_following(user):
+        current_user.following.append(user)
+        db.session.commit()
+        flash(f"You are now following {user.username}.", "success")
+
+    return _after_follow_redirect(username)
+
+
+@profiles.post("/u/<string:username>/unfollow")
+@login_required
+def unfollow_user(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    if current_user.is_following(user):
+        current_user.following.remove(user)
+        db.session.commit()
+        flash(f"You unfollowed {user.username}.", "success")
+
+    return _after_follow_redirect(username)
+
+
+@profiles.get("/u/<string:username>/followers")
+def view_followers(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    return render_template(
+        "profiles/followers.html",
+        profile=user,
+        users=user.followers,
+        heading="Followers",
+    )
+
+
+@profiles.get("/u/<string:username>/following")
+def view_following(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    return render_template(
+        "profiles/followers.html",
+        profile=user,
+        users=user.following,
+        heading="Following",
+    )
