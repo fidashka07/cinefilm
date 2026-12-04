@@ -1824,6 +1824,24 @@ footer {
 
 .bucket-rim {
     position: absolute;
+    z-index: 1;
+
+    top: 24px;
+    left: 2px;
+
+    width: 161px;
+    height: 25px;
+
+    border: 5px solid #f3e4c8;
+    border-radius: 50%;
+
+    background: radial-gradient(ellipse at 50% 30%, #7a2234, #4a1220);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* front half of the rim — sits in front of the popcorn heap */
+.bucket-lip {
+    position: absolute;
     z-index: 5;
 
     top: 24px;
@@ -1835,8 +1853,8 @@ footer {
     border: 5px solid #f3e4c8;
     border-radius: 50%;
 
-    background: #a52e43;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    clip-path: inset(12px 0 0 0);
+    pointer-events: none;
 }
 
 .bucket-base {
@@ -1856,69 +1874,116 @@ footer {
 
 /* POPCORN INSIDE THE BUCKET */
 
+/* the heap is clipped at the front of the rim opening, so kernels sit
+   *inside* the bucket and rise above it */
 .bucket-popcorn {
     position: absolute;
-    z-index: 4;
+    z-index: 3;
 
-    top: 0;
-    left: 19px;
+    top: -56px;
+    left: 0;
 
-    width: 125px;
-    height: 75px;
+    width: 165px;
+    height: 132px;
+
+    -webkit-mask-image:
+        linear-gradient(#000, #000),
+        radial-gradient(ellipse 76px 8px at 82.5px 92.5px, #000 99%, transparent 100%);
+    mask-image:
+        linear-gradient(#000, #000),
+        radial-gradient(ellipse 76px 8px at 82.5px 92.5px, #000 99%, transparent 100%);
+    -webkit-mask-size: 100% 92.5px, 100% 100%;
+    mask-size: 100% 92.5px, 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
 }
 
-.bucket-popcorn i {
+/* one popcorn = a cluster of puffy lobes + a golden hull speck */
+.bucket-popcorn i,
+.falling-popcorn i {
     position: absolute;
 
-    width: 25px;
+    width: 26px;
     height: 24px;
 
-    border-radius: 48% 52% 45% 55%;
-
     background:
-        radial-gradient(
-            circle at 32% 25%,
-            #fffdf1 0,
-            #fff0c9 45%,
-            #e8cb91 100%
-        );
+        radial-gradient(circle 8px at 13px 12px, #fffef6 0%, #fff3cc 62%, #ecca85 94%, transparent 100%),
+        radial-gradient(circle 6.5px at 7px 15px, #fffdf0 0%, #fbeab9 62%, #e6c27c 94%, transparent 100%),
+        radial-gradient(circle 6.5px at 19px 15px, #fffdf0 0%, #fbeab9 62%, #e6c27c 94%, transparent 100%),
+        radial-gradient(circle 6px at 11px 7px, #fffef6 0%, #fdf0c4 62%, #ebc983 94%, transparent 100%),
+        radial-gradient(circle 5.5px at 18px 8px, #fffdf0 0%, #fbeab9 62%, #e6c27c 94%, transparent 100%),
+        radial-gradient(circle 5px at 13px 18px, #fbe7b0 0%, #ecca85 90%, transparent 100%);
 
-    box-shadow: 2px 3px 0 #d8bd86;
-
-    opacity: 0;
-    transform: translateY(-45px) scale(0.4);
-
-    animation: popcorn-fill 0.65s ease-out forwards;
+    filter:
+        drop-shadow(0 1px 0 rgba(176, 128, 58, 0.55))
+        drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
 }
 
-.bucket-popcorn i:nth-child(1)  { left: 5px; top: 38px; animation-delay: .15s; }
-.bucket-popcorn i:nth-child(2)  { left: 25px; top: 27px; animation-delay: .25s; }
-.bucket-popcorn i:nth-child(3)  { left: 45px; top: 35px; animation-delay: .35s; }
-.bucket-popcorn i:nth-child(4)  { left: 65px; top: 25px; animation-delay: .45s; }
-.bucket-popcorn i:nth-child(5)  { left: 85px; top: 37px; animation-delay: .55s; }
-.bucket-popcorn i:nth-child(6)  { left: 15px; top: 12px; animation-delay: .65s; }
-.bucket-popcorn i:nth-child(7)  { left: 39px; top: 7px; animation-delay: .75s; }
-.bucket-popcorn i:nth-child(8)  { left: 62px; top: 10px; animation-delay: .85s; }
-.bucket-popcorn i:nth-child(9)  { left: 80px; top: 14px; animation-delay: .95s; }
-.bucket-popcorn i:nth-child(10) { left: 0; top: 24px; animation-delay: 1.05s; }
-.bucket-popcorn i:nth-child(11) { left: 100px; top: 25px; animation-delay: 1.15s; }
-.bucket-popcorn i:nth-child(12) { left: 28px; top: 45px; animation-delay: 1.25s; }
-.bucket-popcorn i:nth-child(13) { left: 54px; top: 44px; animation-delay: 1.35s; }
-.bucket-popcorn i:nth-child(14) { left: 76px; top: 47px; animation-delay: 1.45s; }
+.bucket-popcorn i::after,
+.falling-popcorn i::after {
+    content: "";
+    position: absolute;
+
+    left: 11px;
+    top: 15px;
+
+    width: 5px;
+    height: 4px;
+
+    border-radius: 50% 50% 45% 55%;
+    background: radial-gradient(circle at 35% 30%, #e4a640, #b5701c);
+    opacity: 0.85;
+}
+
+.bucket-popcorn i:nth-child(even)::after { left: 5px; top: 12px; }
+.bucket-popcorn i:nth-child(3n)::after   { left: 17px; top: 14px; }
+.bucket-popcorn i:nth-child(4n)::after   { display: none; }
+
+.bucket-popcorn i {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.5);
+
+    animation: popcorn-fill 0.5s cubic-bezier(.3, .7, .4, 1) forwards;
+}
+
+.bucket-popcorn i:nth-child(1) { left: 58px; top: 9px; z-index: 1; rotate: -14deg; animation-delay: 1.36s; }
+.bucket-popcorn i:nth-child(2) { left: 84px; top: 7px; z-index: 1; rotate: 9deg; animation-delay: 1.43s; }
+.bucket-popcorn i:nth-child(3) { left: 45px; top: 26px; z-index: 2; rotate: -6deg; animation-delay: 1.15s; }
+.bucket-popcorn i:nth-child(4) { left: 71px; top: 24px; z-index: 2; rotate: 16deg; animation-delay: 1.22s; }
+.bucket-popcorn i:nth-child(5) { left: 92px; top: 25px; z-index: 2; rotate: -20deg; animation-delay: 1.29s; }
+.bucket-popcorn i:nth-child(6) { left: 35px; top: 38px; z-index: 3; rotate: 5deg; animation-delay: 0.87s; }
+.bucket-popcorn i:nth-child(7) { left: 58px; top: 42px; z-index: 3; rotate: 12deg; animation-delay: 0.94s; }
+.bucket-popcorn i:nth-child(8) { left: 81px; top: 39px; z-index: 3; rotate: -9deg; animation-delay: 1.01s; }
+.bucket-popcorn i:nth-child(9) { left: 108px; top: 41px; z-index: 3; rotate: 18deg; animation-delay: 1.08s; }
+.bucket-popcorn i:nth-child(10) { left: 20px; top: 56px; z-index: 4; rotate: -3deg; animation-delay: 0.52s; }
+.bucket-popcorn i:nth-child(11) { left: 46px; top: 57px; z-index: 4; rotate: 7deg; animation-delay: 0.59s; }
+.bucket-popcorn i:nth-child(12) { left: 72px; top: 55px; z-index: 4; rotate: -16deg; animation-delay: 0.66s; }
+.bucket-popcorn i:nth-child(13) { left: 93px; top: 58px; z-index: 4; rotate: -14deg; animation-delay: 0.73s; }
+.bucket-popcorn i:nth-child(14) { left: 119px; top: 56px; z-index: 4; rotate: 9deg; animation-delay: 0.80s; }
+.bucket-popcorn i:nth-child(15) { left: 8px; top: 73px; z-index: 5; rotate: -6deg; animation-delay: 0.10s; }
+.bucket-popcorn i:nth-child(16) { left: 35px; top: 70px; z-index: 5; rotate: 16deg; animation-delay: 0.17s; }
+.bucket-popcorn i:nth-child(17) { left: 58px; top: 74px; z-index: 5; rotate: -20deg; animation-delay: 0.24s; }
+.bucket-popcorn i:nth-child(18) { left: 81px; top: 71px; z-index: 5; rotate: 5deg; animation-delay: 0.31s; }
+.bucket-popcorn i:nth-child(19) { left: 108px; top: 73px; z-index: 5; rotate: 12deg; animation-delay: 0.38s; }
+.bucket-popcorn i:nth-child(20) { left: 128px; top: 72px; z-index: 5; rotate: -9deg; animation-delay: 0.45s; }
 
 @keyframes popcorn-fill {
     0% {
         opacity: 0;
-        transform: translateY(-45px) scale(0.4) rotate(-30deg);
+        transform: translateY(-70px) scale(0.5);
     }
 
-    65% {
+    25% {
         opacity: 1;
-        transform: translateY(4px) scale(1.1) rotate(8deg);
     }
 
-    85% {
-        transform: translateY(-3px) scale(0.95);
+    70% {
+        opacity: 1;
+        transform: translateY(3px) scale(1.04);
+    }
+
+    86% {
+        transform: translateY(-2px) scale(0.98);
     }
 
     100% {
@@ -1934,58 +1999,47 @@ footer {
     position: absolute;
     z-index: 6;
 
-    top: 12px;
+    top: 4px;
     left: 50%;
 
     width: 180px;
     height: 150px;
 
     transform: translateX(-50%);
+    pointer-events: none;
 }
 
 .falling-popcorn i {
-    position: absolute;
-
-    width: 19px;
-    height: 18px;
-
-    border-radius: 50% 45% 55% 40%;
-
-    background: radial-gradient(
-        circle at 30% 25%,
-        #fffdf1,
-        #f0dba9
-    );
-
+    scale: 0.7;
     opacity: 0;
 
-    animation: popcorn-fall 1.5s ease-in infinite;
+    animation: popcorn-fall 1.3s ease-in infinite;
 }
 
-.falling-popcorn i:nth-child(1) { left: 15px; animation-delay: .1s; }
-.falling-popcorn i:nth-child(2) { left: 55px; animation-delay: .5s; }
-.falling-popcorn i:nth-child(3) { left: 95px; animation-delay: .9s; }
-.falling-popcorn i:nth-child(4) { left: 130px; animation-delay: .3s; }
-.falling-popcorn i:nth-child(5) { left: 80px; animation-delay: 1.2s; }
+.falling-popcorn i:nth-child(1) { left: 28px;  animation-delay: .1s; }
+.falling-popcorn i:nth-child(2) { left: 62px;  animation-delay: .5s; }
+.falling-popcorn i:nth-child(3) { left: 98px;  animation-delay: .9s; }
+.falling-popcorn i:nth-child(4) { left: 120px; animation-delay: .3s; }
+.falling-popcorn i:nth-child(5) { left: 80px;  animation-delay: 1.2s; }
 
 @keyframes popcorn-fall {
     0% {
         opacity: 0;
-        transform: translateY(-20px) rotate(0);
+        transform: translateY(-14px) rotate(0);
     }
 
     20% {
         opacity: 1;
     }
 
-    80% {
+    75% {
         opacity: 1;
-        transform: translateY(110px) rotate(180deg);
+        transform: translateY(62px) rotate(150deg);
     }
 
     100% {
         opacity: 0;
-        transform: translateY(135px) rotate(260deg);
+        transform: translateY(78px) rotate(210deg);
     }
 }
 
