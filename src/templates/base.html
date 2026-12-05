@@ -13,6 +13,7 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/social.css') }}">
 
 {% block styles %}{% endblock %}
 <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -36,13 +37,12 @@
             <div class="popcorn-bucket">
 
                 <div class="bucket-popcorn">
-                    {% for i in range(20) %}
+                    {% for i in range(14) %}
                         <i></i>
                     {% endfor %}
                 </div>
 
                 <div class="bucket-rim"></div>
-                <div class="bucket-lip"></div>
 
                 <div class="bucket-body">
                     <span>CINEFILM</span>
@@ -141,6 +141,7 @@
 
 
     <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/social.js') }}"></script>
 
 {% if current_user.is_authenticated %}
 <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>

@@ -1,0 +1,666 @@
+/* ========================================
+   CINEFILM SOCIAL: comments, replies, popcorn likes
+======================================== */
+
+:root {
+    --cf-green: #7fd1ae;
+    --cf-rose: #e58a9f;
+}
+
+/* ---------- Popcorn pop ---------- */
+.cf-popcorn {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 20;
+    font-size: 22px;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+    will-change: transform, opacity;
+}
+
+.cf-film-like .cf-popcorn {
+    font-size: 30px;
+}
+
+/* ---------- Like buttons ---------- */
+.cf-like,
+.cf-film-like {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .04);
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    transition: transform .2s ease, background .25s ease,
+                border-color .25s ease, color .25s ease, box-shadow .25s ease;
+}
+
+.cf-like {
+    padding: 5px 12px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cf-like-icon {
+    display: inline-block;
+    font-size: 16px;
+    filter: grayscale(1) opacity(.6);
+    transition: filter .25s ease, transform .25s ease;
+}
+
+.cf-like:hover,
+.cf-film-like:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+.cf-like:hover .cf-like-icon,
+.cf-film-like:hover .cf-like-icon {
+    filter: none;
+    transform: rotate(-12deg) scale(1.15);
+}
+
+.cf-like.is-liked,
+.cf-film-like.is-liked {
+    border-color: var(--accent);
+    background: rgba(232, 164, 91, .16);
+    color: var(--accent-light);
+    box-shadow: 0 0 22px rgba(232, 164, 91, .28);
+}
+
+.cf-like.is-liked .cf-like-icon,
+.cf-film-like.is-liked .cf-like-icon {
+    filter: none;
+}
+
+.cf-bump {
+    animation: cf-bump .45s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+@keyframes cf-bump {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+
+.cf-like:focus-visible,
+.cf-film-like:focus-visible,
+.cf-link-btn:focus-visible,
+.cf-post-btn:focus-visible,
+.cf-sort-btn:focus-visible,
+.cf-more:focus-visible,
+.cf-spoiler-reveal:focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 2px;
+}
+
+/* The "Love it" button on the movie hero */
+.cf-film-like {
+    margin-top: 16px;
+    padding: 10px 20px;
+    border-radius: 40px;
+    background: rgba(16, 15, 18, .6);
+    backdrop-filter: blur(8px);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    animation: cf-appear .6s ease both;
+}
+
+.cf-film-like .cf-like-icon {
+    font-size: 22px;
+}
+
+.cf-film-like .cf-like-count {
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, .22);
+    color: var(--accent-light);
+}
+
+@keyframes cf-appear {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+/* ---------- Section ---------- */
+.cf-section {
+    padding: 34px 35px 48px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    color: var(--text);
+}
+
+.cf-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.cf-title {
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-weight: 400;
+    font-size: 26px;
+}
+
+.cf-count {
+    margin-left: 6px;
+    padding: 3px 11px;
+    border-radius: 20px;
+    background: rgba(232, 164, 91, .15);
+    color: var(--accent-light);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.cf-sort {
+    display: inline-flex;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 30px;
+    background: rgba(255, 255, 255, .03);
+}
+
+.cf-sort-btn {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 24px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .25s ease, color .25s ease;
+}
+
+.cf-sort-btn.is-active {
+    background: linear-gradient(135deg, var(--accent-light), var(--accent));
+    color: #100f12;
+}
+
+/* ---------- Composer ---------- */
+.cf-composer {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 26px;
+}
+
+.cf-composer.is-compact {
+    margin: 14px 0 4px;
+}
+
+.cf-composer-box {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 16px 12px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .03);
+    transition: border-color .25s ease, box-shadow .25s ease;
+}
+
+.cf-composer-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(232, 164, 91, .12);
+}
+
+.cf-input {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: none;
+}
+
+.cf-input:focus {
+    outline: none;
+}
+
+.cf-input::placeholder {
+    color: var(--muted);
+}
+
+.cf-composer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+}
+
+.cf-spoiler-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.cf-spoiler-toggle input {
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.cf-counter {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.cf-counter.is-near {
+    color: var(--cf-rose);
+}
+
+.cf-composer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cf-post-btn {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 30px;
+    background: linear-gradient(135deg, var(--accent-light), var(--accent));
+    color: #100f12;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .2s ease, filter .2s ease;
+}
+
+.cf-post-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.cf-post-btn:disabled {
+    cursor: not-allowed;
+    filter: grayscale(.8) brightness(.7);
+}
+
+.cf-form-error {
+    margin: 10px 0 0;
+    color: var(--cf-rose);
+    font-size: 13px;
+}
+
+.cf-login-prompt {
+    margin-bottom: 26px;
+    padding: 18px 22px;
+    border: 1px dashed rgba(232, 164, 91, .45);
+    border-radius: 14px;
+    background: rgba(232, 164, 91, .05);
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.cf-login-icon {
+    margin-right: 10px;
+    font-size: 20px;
+}
+
+.cf-login-link,
+.cf-toast-link {
+    color: var(--accent-light);
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+}
+
+/* ---------- Avatar ---------- */
+.cf-avatar {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    overflow: hidden;
+    border: 2px solid rgba(232, 164, 91, .5);
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--accent);
+    font-family: 'DM Serif Display', serif;
+    font-size: 19px;
+}
+
+.cf-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cf-avatar-ghost {
+    border-color: rgba(255, 255, 255, .12);
+    color: var(--muted);
+}
+
+/* ---------- Comments ---------- */
+.cf-comment {
+    display: flex;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    transition: opacity .3s ease, transform .3s ease;
+}
+
+.cf-comment.cf-reply {
+    padding: 14px 0 6px;
+    border-bottom: none;
+}
+
+.cf-comment.cf-reply .cf-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+}
+
+.cf-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.cf-comment-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.cf-author {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+a.cf-author:hover {
+    color: var(--accent-light);
+}
+
+.cf-author-ghost {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.cf-you {
+    padding: 1px 8px;
+    border-radius: 20px;
+    background: rgba(182, 160, 232, .15);
+    color: var(--purple);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.cf-time {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.cf-body {
+    margin: 6px 0 0;
+    font-size: 15px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cf-body-deleted {
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* Spoilers stay blurred until clicked */
+.cf-spoiler {
+    position: relative;
+    margin-top: 6px;
+}
+
+.cf-spoiler .cf-body {
+    margin: 0;
+    filter: blur(7px);
+    user-select: none;
+    transition: filter .45s ease;
+}
+
+.cf-spoiler.is-revealed .cf-body {
+    filter: none;
+    user-select: text;
+}
+
+.cf-spoiler-reveal {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    padding: 7px 16px;
+    border: 1px solid rgba(229, 138, 159, .5);
+    border-radius: 30px;
+    background: rgba(23, 20, 25, .88);
+    color: var(--cf-rose);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.cf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-top: 10px;
+}
+
+.cf-link-btn {
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .2s ease;
+}
+
+.cf-link-btn:hover {
+    color: var(--accent-light);
+}
+
+.cf-delete.is-armed {
+    color: var(--cf-rose);
+}
+
+.cf-replies {
+    margin-top: 8px;
+    padding-left: 16px;
+    border-left: 2px solid rgba(232, 164, 91, .25);
+}
+
+/* New / removed comments */
+.cf-fresh {
+    animation: cf-slide-in .6s cubic-bezier(.2, .8, .3, 1) both,
+               cf-glow 2.4s ease-out;
+}
+
+@keyframes cf-slide-in {
+    from {
+        opacity: 0;
+        transform: translateY(-14px);
+    }
+}
+
+@keyframes cf-glow {
+    0%   { background: rgba(232, 164, 91, .14); }
+    100% { background: transparent; }
+}
+
+.cf-removing {
+    opacity: 0;
+    transform: translateX(24px);
+}
+
+/* ---------- Empty, loading, paging ---------- */
+.cf-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.cf-empty-icon {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 38px;
+    animation: cf-float 3s ease-in-out infinite;
+}
+
+@keyframes cf-float {
+    50% { transform: translateY(-8px) rotate(-6deg); }
+}
+
+.cf-failure .cf-post-btn {
+    margin-top: 12px;
+}
+
+.cf-skeleton {
+    height: 78px;
+    margin: 14px 0;
+    border-radius: 12px;
+    background: linear-gradient(110deg, #211e24 30%, #2c2830 50%, #211e24 70%);
+    background-size: 200% 100%;
+    animation: cf-shimmer 1.4s linear infinite;
+}
+
+.cf-skeleton-small {
+    height: 46px;
+}
+
+@keyframes cf-shimmer {
+    to { background-position: -200% 0; }
+}
+
+.cf-more {
+    display: block;
+    margin: 22px auto 0;
+    padding: 11px 28px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 30px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .2s ease, border-color .2s ease;
+}
+
+.cf-section [hidden] {
+    display: none !important;
+}
+
+.cf-more:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+}
+
+/* ---------- Toast (above the modal) ---------- */
+.cf-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    z-index: 400;
+    max-width: 90vw;
+    padding: 12px 22px;
+    border: 1px solid rgba(255, 255, 255, .15);
+    border-radius: 30px;
+    background: #1c1920;
+    color: var(--text);
+    font-size: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    transform: translateX(-50%);
+    animation: cf-toast .35s ease both;
+}
+
+@keyframes cf-toast {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+    }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 700px) {
+    .cf-section {
+        padding: 26px 18px 40px;
+    }
+
+    .cf-avatar {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+
+    .cf-composer {
+        gap: 10px;
+    }
+
+    .cf-replies {
+        padding-left: 10px;
+    }
+
+    .cf-counter {
+        margin-left: 0;
+    }
+
+    .cf-composer-actions {
+        margin-left: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cf-fresh,
+    .cf-bump,
+    .cf-film-like,
+    .cf-toast,
+    .cf-empty-icon,
+    .cf-skeleton {
+        animation: none !important;
+    }
+
+    .cf-comment,
+    .cf-like,
+    .cf-film-like,
+    .cf-like-icon,
+    .cf-spoiler .cf-body {
+        transition: none !important;
+    }
+}

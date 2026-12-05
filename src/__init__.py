@@ -10,6 +10,7 @@ from src.extensions import (
     migrate,
 )
 from src.routes.auth import auth
+from src.routes.comments import comments
 from src.routes.discover import discover
 from src.routes.messages import messages
 from src.routes.movies import movies
@@ -40,6 +41,7 @@ def create_app(config_class=Config):
 
     app.register_blueprint(auth)
     app.register_blueprint(movies)
+    app.register_blueprint(comments)
     app.register_blueprint(discover)
     app.register_blueprint(profiles)
     app.register_blueprint(notifications)

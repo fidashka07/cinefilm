@@ -671,6 +671,9 @@ async function openMovieDetails(movieId) {
             </div>
         `;
 
+        // Comments, replies and popcorn likes (see social.js)
+        window.CinefilmSocial?.mount(body, movie.tmdb_id);
+
     } catch (error) {
         body.innerHTML = `
             <p class="error-message">
