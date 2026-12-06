@@ -1,0 +1,52 @@
+/* Profile badges: Patron (pistol) and Admin (projector) */
+.cf-badges{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+
+@keyframes cfPfire{0%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(-148px)}}
+@keyframes cfPbfade{to{opacity:0}}
+@keyframes cfPflash{0%{opacity:1;transform:scale(.4)}40%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes cfPrecoil{0%{transform:translateX(0) rotate(0)}25%{transform:translateX(5px) rotate(9deg)}100%{transform:translateX(0) rotate(0)}}
+@keyframes cfPspark{0%,78%{opacity:0;transform:scale(.3)}88%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes cfSheen{0%{transform:translateX(-120%) skewX(-18deg)}55%,100%{transform:translateX(420%) skewX(-18deg)}}
+@keyframes cfBeamflash{0%{opacity:0}28%{opacity:.85}100%{opacity:.22}}
+@keyframes cfTick{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* ---------- PATRON ---------- */
+.cf-pat{position:relative;width:208px;height:52px;border:none;padding:0;margin:0;border-radius:12px;background:#3B3E57;overflow:hidden;cursor:pointer;font-family:'Montserrat',system-ui,sans-serif;box-shadow:inset 0 0 0 1.5px #6B6E86,0 0 24px rgba(120,124,170,.28);outline:none;display:block;flex:none}
+.cf-pat:focus-visible{box-shadow:inset 0 0 0 1.5px #6B6E86,0 0 0 3px #E8E8F0,0 0 24px rgba(120,124,170,.4)}
+.cf-pat .txt{position:absolute;left:18px;right:62px;top:0;bottom:0;display:flex;align-items:center;gap:12px;font-weight:800;font-size:14px;letter-spacing:5px;color:#E8E8F0}
+.cf-pat .dot{width:12px;height:12px;border-radius:50%;background:#E8E8F0;flex:none}
+.cf-pat .cover{position:absolute;left:0;top:0;bottom:0;width:156px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0,rgba(255,255,255,.05) 6px,transparent 6px,transparent 12px),linear-gradient(110deg,#2A2C3F,#4A4D68 50%,#2A2C3F);clip-path:inset(0 0 0 0);transition:clip-path .7s cubic-bezier(.5,0,.3,1);display:flex;align-items:center;justify-content:center;gap:10px}
+.cf-pat .rnd{width:9px;height:22px;border-radius:5px 5px 1px 1px;background:linear-gradient(90deg,#FFE9A8,#E9A62E 60%,#8A5A12)}
+.cf-pat .bullet{position:absolute;left:150px;top:50%;margin-top:-5px;width:24px;height:10px;border-radius:5px 2px 2px 5px;background:linear-gradient(90deg,#FFF3C4,#E9A62E 55%,#8A5A12);opacity:0;pointer-events:none}
+.cf-pat .bullet::after{content:"";position:absolute;left:100%;top:3px;width:70px;height:4px;background:linear-gradient(90deg,rgba(255,233,168,.75),rgba(255,233,168,0))}
+.cf-pat .flash{position:absolute;left:142px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#FFF3C4 0,#FFB347 38%,rgba(255,179,71,0) 70%);opacity:0;pointer-events:none}
+.cf-pat .spark{position:absolute;left:-2px;top:50%;margin-top:-14px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#FFF3C4 0,#FFB347 35%,rgba(255,179,71,0) 70%);opacity:0;pointer-events:none}
+.cf-pat .gun{position:absolute;right:0;top:0;bottom:0;width:52px;background:#2A2C3F;border-left:1.5px solid #6B6E86;display:flex;align-items:center;justify-content:center}
+.cf-pat .gun svg{width:38px;height:38px;transform-origin:85% 70%}
+.cf-pat.open .cover{clip-path:inset(0 100% 0 0)}
+.cf-pat.open .bullet{animation:cfPfire .7s cubic-bezier(.5,0,.3,1) forwards,cfPbfade .08s .7s forwards}
+.cf-pat.open .flash{animation:cfPflash .38s ease-out forwards}
+.cf-pat.open .spark{animation:cfPspark .8s ease-out forwards}
+.cf-pat.open .gun svg{animation:cfPrecoil .45s ease-out}
+
+/* ---------- ADMIN ---------- */
+.cf-adm{position:relative;width:208px;height:52px;border:none;padding:0;margin:0;border-radius:12px;background:#14151C;overflow:hidden;cursor:pointer;font-family:'Montserrat',system-ui,sans-serif;box-shadow:inset 0 0 0 1.5px #F2B544,0 0 26px rgba(242,181,68,.28);outline:none;display:block;flex:none}
+.cf-adm:focus-visible{box-shadow:inset 0 0 0 1.5px #F2B544,0 0 0 3px #FFF0BF,0 0 26px rgba(242,181,68,.4)}
+.cf-adm .perf{position:absolute;left:58px;right:10px;height:5px;background:repeating-linear-gradient(90deg,rgba(242,181,68,.5) 0,rgba(242,181,68,.5) 6px,transparent 6px,transparent 12px)}
+.cf-adm .perf.t{top:5px}.cf-adm .perf.b{bottom:5px}
+.cf-adm .txt{position:absolute;left:62px;right:12px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;text-align:left}
+.cf-adm .txt b{font-weight:800;font-size:16px;letter-spacing:6px;color:#F5F1E8;line-height:1}
+.cf-adm .txt i{font-style:normal;font-weight:600;font-size:8px;letter-spacing:3px;color:#F2B544;margin-top:5px}
+.cf-adm .chk{position:absolute;right:14px;top:50%;margin-top:-9px;width:18px;height:18px;border-radius:50%;background:#F2B544;display:flex;align-items:center;justify-content:center;transform:scale(0);opacity:0}
+.cf-adm .plate{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(110deg,#E9A62E,#FFE9A8 52%,#E9A62E);transition:width .75s cubic-bezier(.65,0,.25,1);overflow:hidden;border-radius:12px}
+.cf-adm .plate::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30px;background:rgba(255,255,255,.55);animation:cfSheen 3.6s ease-in-out infinite}
+.cf-adm .ico{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;transition:transform .6s cubic-bezier(.7,0,.2,1)}
+.cf-adm .beam{position:absolute;left:44px;top:50%;margin-top:-22px;width:150px;height:44px;clip-path:polygon(0 42%,100% 0,100% 100%,0 58%);background:linear-gradient(90deg,rgba(255,233,168,.7),rgba(255,233,168,0));opacity:0;pointer-events:none}
+.cf-adm.open .plate{width:52px}
+.cf-adm.open .beam{animation:cfBeamflash 1.4s .05s ease-out forwards}
+.cf-adm.open .chk{opacity:1;animation:cfTick .45s .45s ease-out forwards}
+.cf-adm.open .ico{transform:rotate(-8deg)}
+
+@media (prefers-reduced-motion: reduce){
+    .cf-pat *,.cf-adm *,.cf-adm .plate::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}

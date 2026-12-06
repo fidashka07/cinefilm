@@ -23,8 +23,11 @@ def admin_required(view):
     @login_required
     def wrapped(*args, **kwargs):
         allowed = current_app.config.get("ADMIN_EMAILS", set())
-        if (current_user.email or "").lower() not in allowed:
+        email = (current_user.email or "").strip().lower()
+
+        if email not in allowed:
             abort(403)
+
         return view(*args, **kwargs)
     return wrapped
 
@@ -224,6 +227,18 @@ def toggle_patron(user_id):
         abort(404)
 
     user.is_patron = not user.is_patron
+    db.session.commit()
+    return redirect(url_for("admin.dashboard", q=request.form.get("q", "")))
+
+
+@admin.post("/users/<int:user_id>/admin")
+@admin_required
+def toggle_admin(user_id):
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+
+    user.has_admin_badge = not user.has_admin_badge
     db.session.commit()
     return redirect(url_for("admin.dashboard", q=request.form.get("q", "")))
 
