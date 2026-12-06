@@ -1,0 +1,8 @@
+<nav class="profile-tabs" aria-label="Profile sections">
+    <a href="{{ url_for('profiles.view_profile', username=profile.username) }}"
+       class="{{ 'active' if active == 'overview' }}">Profile</a>
+    <a href="{{ url_for('profiles.view_films', username=profile.username) }}"
+       class="{{ 'active' if active == 'films' }}">Films</a>
+    <a href="{{ url_for('profiles.view_diary', username=profile.username) }}"
+       class="{{ 'active' if active == 'diary' }}">Diary</a>
+</nav>

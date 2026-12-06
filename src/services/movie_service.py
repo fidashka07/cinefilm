@@ -1,5 +1,9 @@
+import random
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 from src.repositories.movie_repository import MovieRepository
+from src.services.tmdb_client import TMDBError
 
 
 MOOD_GENRES = {
@@ -12,6 +16,29 @@ MOOD_GENRES = {
     "thrilled": "53|27",
     "adventurous": "12|14",
 }
+
+# ----------------------------------------------------------------------
+# "Made for your taste" tuning
+# ----------------------------------------------------------------------
+
+# A rating at or above this counts as "the member liked it".
+LIKED_SCORE = 7.0
+
+# How many highly rated films seed recommendations per request.
+MAX_RATED_SEEDS = 6
+
+# How many of the member's Top 5 films may seed recommendations.
+# Kept small on purpose: the Top 5 must not dominate the feed.
+MAX_TOP_SEEDS = 2
+
+# Maximum films a single seed may contribute to one page, so that one
+# favourite (for example an anime) cannot fill the whole feed.
+RATED_SEED_CAP = 4
+TOP_SEED_CAP = 2
+DISCOVER_CAP = 8
+
+MAX_GENRES = 4
+RESULTS_PER_PAGE = 20
 
 
 class MovieService:
@@ -113,7 +140,181 @@ class MovieService:
             "page": page,
         })
 
+    # ------------------------------------------------------------------
+    # Personalised recommendations
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _rank_genres(user):
+        """Genres ordered by how much the member likes them.
+
+        Explicit favourite genres count fully. Every rating adds or
+        removes weight depending on the score, so a 10/10 pushes its
+        genres up and a 3/10 pushes them down. The Top 5 list is
+        deliberately *not* used to infer genres.
+        """
+        weights = {}
+
+        for name in (user.favorite_genres or []):
+            key = name.strip().casefold()
+
+            if key:
+                weights[key] = weights.get(key, 0.0) + 1.0
+
+        for rating in user.ratings:
+            if not rating.movie:
+                continue
+
+            weight = (rating.score - 6.0) / 4.0
+
+            for genre in rating.movie.genres:
+                key = genre.name.strip().casefold()
+
+                if key:
+                    weights[key] = weights.get(key, 0.0) + weight
+
+        return [
+            name
+            for name, weight in sorted(
+                weights.items(),
+                key=lambda pair: -pair[1],
+            )
+            if weight > 0
+        ]
+
+    @staticmethod
+    def _top_movie_tmdb_ids(user):
+        """TMDB ids stored in the member's Top 5 (titles are skipped)."""
+        ids = []
+
+        for movie in (user.top_movies or [])[:5]:
+            if isinstance(movie, dict):
+                try:
+                    ids.append(int(movie.get("tmdb_id")))
+                except (TypeError, ValueError):
+                    continue
+
+        return ids
+
+    @staticmethod
+    def _excluded_tmdb_ids(user):
+        """Films the member has already rated, saved, logged or listed."""
+        excluded = {
+            rating.movie.tmdb_id
+            for rating in user.ratings
+            if rating.movie
+        }
+
+        excluded.update(
+            entry.movie.tmdb_id
+            for entry in user.watchlist_entries
+            if entry.movie
+        )
+
+        excluded.update(
+            entry.movie.tmdb_id
+            for entry in user.diary_entries
+            if entry.movie
+        )
+
+        excluded.update(MovieService._top_movie_tmdb_ids(user))
+
+        return excluded
+
+    @staticmethod
+    def _pick_rated_seeds(user, rng):
+        """Highly rated films to base recommendations on.
+
+        The best rated films are preferred, but a different handful of
+        them is chosen each day so the feed does not look identical
+        every time the member visits.
+        """
+        liked = sorted(
+            (
+                rating
+                for rating in user.ratings
+                if rating.movie and rating.score >= LIKED_SCORE
+            ),
+            key=lambda rating: -rating.score,
+        )
+
+        pool = liked[:MAX_RATED_SEEDS * 2]
+        chosen = rng.sample(pool, min(MAX_RATED_SEEDS, len(pool)))
+        chosen.sort(key=lambda rating: -rating.score)
+
+        return [rating.movie.tmdb_id for rating in chosen]
+
+    def _pick_top_seeds(self, user, rng):
+        """A couple of Top 5 films (never all of them)."""
+        candidates = []
+
+        for movie in (user.top_movies or [])[:5]:
+            if isinstance(movie, dict):
+                try:
+                    candidates.append(int(movie.get("tmdb_id")))
+                except (TypeError, ValueError):
+                    continue
+
+            elif isinstance(movie, str) and movie.strip():
+                candidates.append(movie.strip())
+
+        picked = rng.sample(
+            candidates,
+            min(MAX_TOP_SEEDS, len(candidates)),
+        )
+
+        seeds = []
+
+        for candidate in picked:
+            if isinstance(candidate, str):
+                try:
+                    found = self.tmdb.search_movies(candidate).get(
+                        "results", []
+                    )
+                except TMDBError:
+                    continue
+
+                if not found:
+                    continue
+
+                candidate = found[0]["id"]
+
+            seeds.append(candidate)
+
+        return seeds
+
+    def _recommendations_for(self, tmdb_ids, page):
+        """Fetch TMDB recommendations for several films at once."""
+        tmdb_ids = list(dict.fromkeys(tmdb_ids))
+
+        if not tmdb_ids:
+            return {}
+
+        def fetch(tmdb_id):
+            try:
+                return tmdb_id, self.tmdb.get_movie_recommendations(
+                    tmdb_id,
+                    page=page,
+                ).get("results", [])
+            except TMDBError:
+                return tmdb_id, []
+
+        with ThreadPoolExecutor(max_workers=len(tmdb_ids)) as pool:
+            return dict(pool.map(fetch, tmdb_ids))
+
     def get_movies_for_user(self, user, page=1):
+        """Personalised feed for the "Made for your taste" section.
+
+        The feed is built from several independent streams that are
+        interleaved round-robin, each with a cap:
+
+        * recommendations seeded by the films the member rated highest,
+        * a TMDB discover query using the genres they like most,
+        * a small share seeded by their Top 5.
+
+        Interleaving plus caps means no single film or genre can take
+        over the feed, and already seen films are always removed.
+        """
         if page < 1:
             raise ValueError("Page must be greater than zero.")
 
@@ -124,27 +325,10 @@ class MovieService:
             for genre in genres
         }
 
-        preferred_genres = []
-
-        for name in (user.favorite_genres or []):
-            normalized = name.strip().casefold()
-
-            if normalized and normalized not in preferred_genres:
-                preferred_genres.append(normalized)
-
-        for rating in user.ratings:
-            if rating.score >= 8.0 and rating.movie:
-                for genre in rating.movie.genres:
-                    normalized = genre.name.strip().casefold()
-
-                    if normalized and normalized not in preferred_genres:
-                        preferred_genres.append(normalized)
-
-        selected_ids = [
-            genre_ids[name]
-            for name in preferred_genres
-            if name in genre_ids
+        ranked_genres = [
+            name for name in self._rank_genres(user) if name in genre_ids
         ]
+        selected_ids = [genre_ids[name] for name in ranked_genres][:MAX_GENRES]
 
         params = {
             "sort_by": "popularity.desc",
@@ -160,75 +344,87 @@ class MovieService:
 
         response = self.tmdb.discover_movies(params)
 
-        # Collect recommendations based on the user's Top 5 movies.
-        top_movie_recommendations = []
-        processed_tmdb_ids = set()
+        # One shuffle per member per day keeps pages consistent while
+        # the selection still rotates from day to day.
+        rng = random.Random(
+            f"{getattr(user, 'id', 0)}:{date.today().isoformat()}"
+        )
 
-        for movie in (user.top_movies or [])[:5]:
-            tmdb_id = None
+        rated_seeds = self._pick_rated_seeds(user, rng)
+        top_seeds = self._pick_top_seeds(user, rng)
 
-            if isinstance(movie, dict):
-                try:
-                    tmdb_id = int(movie.get("tmdb_id"))
-                except (TypeError, ValueError):
-                    continue
+        recommendations = self._recommendations_for(
+            rated_seeds + top_seeds,
+            page,
+        )
 
-            elif isinstance(movie, str):
-                title = movie.strip()
+        streams = [
+            (recommendations.get(seed, []), RATED_SEED_CAP)
+            for seed in rated_seeds
+        ]
 
-                if not title:
-                    continue
+        streams.append((response.get("results", []), DISCOVER_CAP))
 
-                search_result = self.tmdb.search_movies(title)
-                search_results = search_result.get("results", [])
+        streams.extend(
+            (recommendations.get(seed, []), TOP_SEED_CAP)
+            for seed in top_seeds
+        )
 
-                if not search_results:
-                    continue
-
-                tmdb_id = search_results[0]["id"]
-
-            if not tmdb_id or tmdb_id in processed_tmdb_ids:
-                continue
-
-            processed_tmdb_ids.add(tmdb_id)
-
-            recommendations = self.tmdb.get_movie_recommendations(
-                tmdb_id,
-                page=page,
-            )
-
-            top_movie_recommendations.extend(
-                recommendations.get("results", [])
-            )
-        # Exclude movies already rated or added to the watchlist.
-        excluded_ids = {
-            rating.movie.tmdb_id
+        # Why each stream suggests its films, shown on the card.
+        scores = {
+            rating.movie.tmdb_id: (rating.movie.title, rating.score)
             for rating in user.ratings
             if rating.movie
         }
 
-        excluded_ids.update(
-            entry.movie.tmdb_id
-            for entry in user.watchlist_entries
-            if entry.movie
+        def rated_reason(seed):
+            title, score = scores[seed]
+            verb = "loved" if score >= 8.5 else "liked"
+            return f"Because you {verb} {title}"
+
+        reasons = [rated_reason(seed) for seed in rated_seeds]
+        reasons.append(
+            f"Matches your taste in {ranked_genres[0].title()}"
+            if ranked_genres
+            else "Popular with CINEFILM members"
         )
+        reasons.extend("Inspired by your Top 5" for _ in top_seeds)
 
-        # Combine both recommendation sources without duplicates.
-        combined_results = []
+        excluded_ids = self._excluded_tmdb_ids(user)
         seen_ids = set()
+        combined = []
 
-        for movie in (
-            top_movie_recommendations
-            + response.get("results", [])
-        ):
-            movie_id = movie["id"]
+        queues = [
+            [movie for movie in movies if movie["id"] not in excluded_ids]
+            for movies, _ in streams
+        ]
+        caps = [cap for _, cap in streams]
+        taken = [0] * len(streams)
 
-            if movie_id in excluded_ids or movie_id in seen_ids:
-                continue
+        progress = True
 
-            seen_ids.add(movie_id)
-            combined_results.append(movie)
+        while progress and len(combined) < RESULTS_PER_PAGE:
+            progress = False
 
-        response["results"] = combined_results[:20]
-        
+            for index, queue in enumerate(queues):
+                if taken[index] >= caps[index]:
+                    continue
+
+                while queue:
+                    movie = queue.pop(0)
+
+                    if movie["id"] in seen_ids:
+                        continue
+
+                    seen_ids.add(movie["id"])
+                    combined.append({**movie, "reason": reasons[index]})
+                    taken[index] += 1
+                    progress = True
+                    break
+
+                if len(combined) >= RESULTS_PER_PAGE:
+                    break
+
+        response["results"] = combined
+
         return response

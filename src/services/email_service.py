@@ -14,8 +14,12 @@ def email_is_configured():
     )
 
 
-def send_email(recipient, subject, body):
-    """Send transactional email through the Brevo HTTP API."""
+def send_email(recipient, subject, body, html=None):
+    """Send transactional email through the Brevo HTTP API.
+
+    ``body`` is always sent as the plain-text part; ``html`` is an
+    optional rich version shown by modern mail clients.
+    """
     config = current_app.config
 
     if not email_is_configured() or not recipient:
@@ -31,6 +35,9 @@ def send_email(recipient, subject, body):
         "subject": subject,
         "textContent": body,
     }
+
+    if html:
+        payload["htmlContent"] = html
 
     headers = {
         "accept": "application/json",

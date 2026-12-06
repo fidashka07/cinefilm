@@ -1,0 +1,24 @@
+{# Renders one labelled form field with errors. Usage: field(form.email, "Your email", "mail") #}
+{% macro field(f, placeholder, icon, id=None, autocomplete=None, toggle=False) %}
+<div class="auth-field {{ 'has-error' if f.errors }}">
+    {{ f.label }}
+    <div class="auth-input">
+        <svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true">
+            {% if icon == 'mail' %}<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>
+            {% elif icon == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+            {% else %}<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>{% endif %}
+        </svg>
+        {% set attrs = {'placeholder': placeholder} %}
+        {% if id %}{% set _ = attrs.update({'id': id}) %}{% endif %}
+        {% if autocomplete %}{% set _ = attrs.update({'autocomplete': autocomplete}) %}{% endif %}
+        {{ f(**attrs) }}
+        {% if toggle %}
+        <button type="button" class="auth-toggle" data-toggle-password aria-label="Show password">Show</button>
+        {% endif %}
+    </div>
+    {{ caller() if caller }}
+    {% for error in f.errors %}
+        <p class="auth-error">{{ error }}</p>
+    {% endfor %}
+</div>
+{% endmacro %}

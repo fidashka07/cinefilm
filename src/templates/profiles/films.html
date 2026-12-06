@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Films · {{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-page">
+    {% include "profiles/_library_head.html" %}
+    {% set active = 'films' %}
+    {% include "profiles/_tabs.html" %}
+
+    {% if total %}
+    <div class="library-stats">
+        <div class="library-stat"><strong>{{ total }}</strong><span>Films watched</span></div>
+        <div class="library-stat"><strong>{{ rated_count }}</strong><span>Rated</span></div>
+        <div class="library-stat">
+            <strong>{{ '%.1f' % average if average else '—' }}</strong>
+            <span>Average rating</span>
+        </div>
+    </div>
+
+    {% if rated_count %}
+    <div class="rating-histogram" role="img" aria-label="Distribution of ratings">
+        {% for score, count in distribution.items() %}
+            <span class="bar {{ 'empty' if not count }}"
+                  style="--h: {{ '%.0f' % (count / distribution_max * 100) if count else 0 }}%"
+                  title="{{ count }} film{{ '' if count == 1 else 's' }} rated {{ score }}"></span>
+        {% endfor %}
+        <small>★ 0.5</small><small>★ 10</small>
+    </div>
+    {% endif %}
+
+    <div class="library-toolbar">
+        <span>Sort by</span>
+        {% for key, label in sort_options.items() %}
+            <a class="library-pill {{ 'active' if key == sort }}"
+               href="{{ url_for('profiles.view_films', username=profile.username, sort=key) }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="film-grid">
+        {% for item in films %}
+        {% set movie = item.movie %}
+        <article class="film-tile" data-open-movie data-movie-id="{{ movie.tmdb_id }}"
+                 tabindex="0" role="button" aria-label="Open {{ movie.title }}">
+            <div class="film-poster">
+                {% if movie.poster_path %}
+                    <img src="https://image.tmdb.org/t/p/w342{{ movie.poster_path }}"
+                         alt="{{ movie.title }} poster" loading="lazy">
+                {% else %}
+                    <div class="film-no-poster">{{ movie.title }}</div>
+                {% endif %}
+                {% if item.watch_count > 1 %}
+                    <span class="film-badge" title="Logged {{ item.watch_count }} times">↻ {{ item.watch_count }}</span>
+                {% endif %}
+                <div class="film-hover">
+                    <strong>{{ movie.title }}</strong>
+                    {% if movie.release_date %}<small>{{ movie.release_date.year }}</small>{% endif %}
+                </div>
+            </div>
+            <div class="film-rating">
+                {% if item.rating %}★ {{ '%.1f' % item.rating }}{% else %}<span class="film-unrated">Not rated</span>{% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+    <div class="library-pagination">
+        {% if page > 1 %}
+            <a class="library-pill" href="{{ url_for('profiles.view_films', username=profile.username, sort=sort, page=page - 1) }}">← Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ pages }}</span>
+        {% if page < pages %}
+            <a class="library-pill" href="{{ url_for('profiles.view_films', username=profile.username, sort=sort, page=page + 1) }}">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="library-empty" style="margin-top:34px">
+        <h2>No films yet</h2>
+        <p>
+            {% if is_owner %}
+                Rate a film or add it to your diary and it will appear here.
+            {% else %}
+                {{ profile.display_name or profile.username }} hasn't rated or logged any films yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

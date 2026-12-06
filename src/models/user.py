@@ -80,9 +80,10 @@ class User(UserMixin, db.Model):
     )
     
     notifications = db.relationship(
-    "Notification",
-    back_populates="user",
-    cascade="all, delete-orphan",
+        "Notification",
+        back_populates="user",
+        foreign_keys="Notification.user_id",
+        cascade="all, delete-orphan",
     )
 
     @property

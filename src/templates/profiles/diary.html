@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Diary · {{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-page">
+    {% include "profiles/_library_head.html" %}
+    {% set active = 'diary' %}
+    {% include "profiles/_tabs.html" %}
+
+    {% if years or total %}
+    <div class="library-stats">
+        <div class="library-stat"><strong>{{ total }}</strong><span>Diary entries</span></div>
+        <div class="library-stat"><strong>{{ rewatches }}</strong><span>Rewatches</span></div>
+    </div>
+
+    {% if years|length > 1 %}
+    <div class="library-toolbar">
+        <span>Year</span>
+        <a class="library-pill {{ 'active' if not year }}"
+           href="{{ url_for('profiles.view_diary', username=profile.username) }}">All</a>
+        {% for y in years %}
+            <a class="library-pill {{ 'active' if y == year }}"
+               href="{{ url_for('profiles.view_diary', username=profile.username, year=y) }}">{{ y }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for month in months %}
+    <div class="diary-month">
+        <h2 class="diary-month-title">{{ month.label }}</h2>
+
+        {% for entry in month.entries %}
+        {% set movie = entry.movie %}
+        {% set score = scores.get(entry.movie_id) %}
+        <article class="diary-row" data-entry-id="{{ entry.id }}">
+            <div class="diary-day">
+                <span>{{ entry.watched_on.strftime('%d') }}</span>
+                <small>{{ entry.watched_on.strftime('%a') }}</small>
+            </div>
+
+            <div class="diary-poster" data-open-movie data-movie-id="{{ movie.tmdb_id }}">
+                {% if movie.poster_path %}
+                    <img src="https://image.tmdb.org/t/p/w185{{ movie.poster_path }}" alt="" loading="lazy">
+                {% endif %}
+            </div>
+
+            <div class="diary-film">
+                <h3 data-open-movie data-movie-id="{{ movie.tmdb_id }}">{{ movie.title }}</h3>
+                {% if movie.release_date %}<span class="diary-year">{{ movie.release_date.year }}</span>{% endif %}
+                {% if entry.notes %}<p class="diary-notes">{{ entry.notes }}</p>{% endif %}
+            </div>
+
+            <div class="diary-rating {{ '' if score else 'none' }}">
+                {% if score %}★ {{ '%.1f' % score }}{% else %}—{% endif %}
+            </div>
+
+            <div>{% if entry.is_rewatch %}<span class="rewatch-pill">↻ REWATCH</span>{% endif %}</div>
+
+            {% if is_owner %}
+                <button type="button" class="diary-delete" data-entry-id="{{ entry.id }}"
+                        aria-label="Remove {{ movie.title }} from diary">×</button>
+            {% else %}
+                <span></span>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="library-empty" style="margin-top:34px">
+        <h2>Your diary is empty</h2>
+        <p>
+            {% if is_owner %}
+                Open any film and use “Add to diary” to record when you watched it,
+                and whether it was a rewatch.
+            {% else %}
+                {{ profile.display_name or profile.username }} hasn't logged any films yet.
+            {% endif %}
+        </p>
+        {% if is_owner %}<p style="margin-top:18px"><a class="library-pill active" href="{{ url_for('index') }}">Find a film</a></p>{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if is_owner %}
+<script>
+document.addEventListener("click", async event => {
+    const button = event.target.closest(".diary-delete");
+    if (!button) return;
+    if (!confirm("Remove this entry from your diary?")) return;
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`/movies/diary/${button.dataset.entryId}`, {
+            method: "DELETE",
+            headers: { "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content }
+        });
+
+        if (!response.ok) throw new Error();
+
+        const month = button.closest(".diary-month");
+        button.closest(".diary-row").remove();
+
+        if (!month.querySelector(".diary-row")) month.remove();
+    } catch (error) {
+        button.disabled = false;
+        alert("Could not remove the entry. Please try again.");
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

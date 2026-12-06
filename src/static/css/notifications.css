@@ -242,3 +242,41 @@
 .notification-count[hidden] {
     display: none;
 }
+/* Notification type labels and links */
+.notification-kind {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .15);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #a5a1aa;
+}
+
+.notification-kind.kind-new_follower {
+    color: #b6a0e8;
+    border-color: rgba(182, 160, 232, .5);
+}
+
+.notification-kind.kind-release_reminder,
+.notification-kind.kind-release_day,
+.notification-kind.kind-released {
+    color: #f4c18d;
+    border-color: rgba(232, 164, 91, .55);
+}
+
+.notification-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e8a45b;
+    text-decoration: none;
+}
+
+.notification-link:hover { text-decoration: underline; }
+
+.notification-poster span { font-size: 26px; }

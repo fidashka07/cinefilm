@@ -73,12 +73,20 @@
 
     <div class="for-you-heading">
         <div>
-            <span class="eyebrow">CURATED FOR YOU</span>
+            <span class="eyebrow">CURATED FOR @{{ current_user.username|upper }}</span>
             <h2>Made for your <span>taste.</span></h2>
-            <p>Discover films inspired by your favorite genres and ratings.</p>
+            <p>
+                Every pick comes with a reason: films you rated highly,
+                the genres you love, and a little from your Top 5.
+                It changes every day.
+            </p>
         </div>
 
-        <span class="for-you-label">CINEFILM PERSONAL PICKS</span>
+        <div class="for-you-ticket">
+            <span>PERSONAL PICKS</span>
+            <strong>Nº {{ '%03d' % current_user.id }}</strong>
+            <small>UPDATED DAILY</small>
+        </div>
     </div>
 
     <div class="movie-grid for-you-grid" id="for-you-grid">

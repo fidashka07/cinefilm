@@ -3,7 +3,14 @@ from unittest.mock import Mock
 import pytest
 
 from src.extensions import db
-from src.models import Genre, Movie, Rating, User, WatchlistEntry
+from src.models import (
+    DiaryEntry,
+    Genre,
+    Movie,
+    Rating,
+    User,
+    WatchlistEntry,
+)
 from src.services.movie_service import MovieService
 
 
@@ -280,7 +287,11 @@ def test_get_movies_for_user_excludes_rated_and_watchlisted_movies(app):
             for movie in result["results"]
         ]
 
-        assert recommended_ids == [300, 400]
+        # 100 was rated and 200 is on the watchlist: never suggested.
+        assert 100 not in recommended_ids
+        assert 200 not in recommended_ids
+        assert {300, 400}.issubset(recommended_ids)
+        assert len(recommended_ids) == len(set(recommended_ids))
 
 
 def test_get_movies_for_user_uses_popular_fallback_without_preferences(app):
@@ -411,7 +422,9 @@ def test_get_movies_for_user_includes_top_movie_recommendations(app):
             for movie in result["results"]
         ]
 
-        assert recommended_ids == [500, 300, 400]
+        # Top 5 suggestions still appear, without duplicates.
+        assert {500, 300, 400}.issubset(recommended_ids)
+        assert len(recommended_ids) == len(set(recommended_ids))
         
 def test_get_movies_for_user_does_not_infer_genres_from_top_movies(app):
     with app.app_context():
@@ -427,3 +440,216 @@ def test_get_movies_for_user_does_not_infer_genres_from_top_movies(app):
         # Top 5 movies must not automatically become genre preferences.
         assert client.params["with_genres"] == "35|18"
         assert "16" not in client.params["with_genres"].split("|")
+
+
+# ----------------------------------------------------------------------
+# "Made for your taste": ratings drive the feed, Top 5 only adds variety
+# ----------------------------------------------------------------------
+
+class ConfigurableTMDB:
+    """Fake TMDB with per-film recommendations."""
+
+    def __init__(self, recommendations=None, discover=None):
+        self.recommendations = recommendations or {}
+        self.discover = discover or []
+        self.params = None
+
+    def get_movie_genres(self):
+        return [
+            {"id": 18, "name": "Drama"},
+            {"id": 35, "name": "Comedy"},
+            {"id": 16, "name": "Animation"},
+        ]
+
+    def discover_movies(self, params):
+        self.params = params
+
+        return {
+            "page": params["page"],
+            "total_pages": 3,
+            "total_results": len(self.discover),
+            "results": list(self.discover),
+        }
+
+    def search_movies(self, query, page=1):
+        return {"results": []}
+
+    def get_movie_recommendations(self, tmdb_id, page=1):
+        return {
+            "page": page,
+            "results": list(self.recommendations.get(tmdb_id, [])),
+        }
+
+
+def films(start, count):
+    return [{"id": number, "title": f"Film {number}"}
+            for number in range(start, start + count)]
+
+
+def make_user(name, **extra):
+    user = User(
+        username=name,
+        email=f"{name}@example.com",
+        password_hash="test-password",
+        **extra,
+    )
+    db.session.add(user)
+    db.session.flush()
+    return user
+
+
+def rate(user, tmdb_id, score, genre=None):
+    movie = Movie(tmdb_id=tmdb_id, title=f"Rated {tmdb_id}")
+
+    if genre:
+        movie.genres.append(genre)
+
+    db.session.add(movie)
+    db.session.flush()
+    db.session.add(
+        Rating(user_id=user.id, movie_id=movie.id, score=score)
+    )
+    db.session.flush()
+    return movie
+
+
+def test_highly_rated_films_seed_recommendations(app):
+    with app.app_context():
+        user = make_user("seeded")
+        rate(user, 1, 9.5)
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB(recommendations={1: films(1000, 3)})
+        result = MovieService(tmdb).get_movies_for_user(user)
+
+        ids = [movie["id"] for movie in result["results"]]
+
+        assert {1000, 1001, 1002}.issubset(ids)
+
+
+def test_low_rated_films_do_not_seed_recommendations(app):
+    with app.app_context():
+        user = make_user("grumpy")
+        rate(user, 2, 3.0)
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB(recommendations={2: films(2000, 5)})
+        result = MovieService(tmdb).get_movies_for_user(user)
+
+        assert result["results"] == []
+
+
+def test_top_five_cannot_dominate_the_feed(app):
+    with app.app_context():
+        user = make_user(
+            "anime_fan",
+            top_movies=[
+                {"tmdb_id": 10 + n, "title": f"Anime {n}"}
+                for n in range(5)
+            ],
+        )
+
+        # Every Top 5 film has many (anime) recommendations...
+        recommendations = {
+            10 + n: films(5000 + n * 100, 20) for n in range(5)
+        }
+
+        # ...but the member also rated other films highly.
+        for tmdb_id, score in ((31, 9.0), (32, 8.5), (33, 8.0)):
+            rate(user, tmdb_id, score)
+            recommendations[tmdb_id] = films(tmdb_id * 100, 6)
+
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB(
+            recommendations=recommendations,
+            discover=films(9000, 20),
+        )
+        result = MovieService(tmdb).get_movies_for_user(user)
+        ids = [movie["id"] for movie in result["results"]]
+
+        from_top_five = [i for i in ids if 5000 <= i < 5600]
+        from_ratings = [i for i in ids if 3100 <= i < 3400]
+
+        assert len(ids) == 20
+        assert len(from_top_five) <= 4
+        assert len(from_ratings) >= 8
+
+
+def test_one_seed_cannot_fill_the_feed(app):
+    with app.app_context():
+        user = make_user("single_seed")
+        rate(user, 40, 10.0)
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB(
+            recommendations={40: films(4000, 20)},
+            discover=films(9000, 20),
+        )
+        result = MovieService(tmdb).get_movies_for_user(user)
+        ids = [movie["id"] for movie in result["results"]]
+
+        assert len([i for i in ids if 4000 <= i < 4020]) <= 4
+
+
+def test_feed_never_repeats_seen_films(app):
+    with app.app_context():
+        user = make_user(
+            "seen_it",
+            top_movies=[{"tmdb_id": 50, "title": "Top One"}],
+        )
+        rate(user, 51, 9.0)
+
+        diary_movie = Movie(tmdb_id=52, title="Logged")
+        db.session.add(diary_movie)
+        db.session.flush()
+        db.session.add(
+            DiaryEntry(user_id=user.id, movie_id=diary_movie.id)
+        )
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB(
+            recommendations={
+                50: [{"id": 51}, {"id": 52}, {"id": 50}, {"id": 600}],
+                51: [{"id": 51}, {"id": 52}, {"id": 50}, {"id": 601}],
+            },
+            discover=[{"id": 52}, {"id": 602}],
+        )
+        result = MovieService(tmdb).get_movies_for_user(user)
+        ids = [movie["id"] for movie in result["results"]]
+
+        # Rated (51), logged in the diary (52) and Top 5 (50) are hidden.
+        assert not {50, 51, 52} & set(ids)
+        assert {600, 601, 602}.issubset(ids)
+
+
+def test_ratings_rank_genres_for_discovery(app):
+    with app.app_context():
+        user = make_user("genre_rank")
+        rate(user, 60, 10.0, Genre(tmdb_id=16, name="Animation"))
+        rate(user, 61, 9.0, Genre(tmdb_id=35, name="Comedy"))
+        rate(user, 62, 2.0, Genre(tmdb_id=18, name="Drama"))
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB()
+        MovieService(tmdb).get_movies_for_user(user)
+
+        # Best rated genre first, and a disliked genre is left out.
+        assert tmdb.params["with_genres"] == "16|35"
+
+
+def test_each_suggestion_explains_why_it_was_picked(app):
+    with app.app_context():
+        user = make_user("explained")
+        rate(user, 80, 9.5, Genre(tmdb_id=35, name="Comedy"))
+        db.session.commit()
+
+        tmdb = ConfigurableTMDB(
+            recommendations={80: films(8000, 2)},
+            discover=films(9000, 2),
+        )
+        result = MovieService(tmdb).get_movies_for_user(user)
+        reasons = {m["id"]: m["reason"] for m in result["results"]}
+
+        assert reasons[8000] == "Because you loved Rated 80"
+        assert reasons[9000] == "Matches your taste in Comedy"

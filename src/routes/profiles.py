@@ -1,14 +1,24 @@
 import json
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required, logout_user
 from sqlalchemy import or_
 
 from src.extensions import db
 from src.forms import ProfileForm
-from src.models import User, Message
+from src.models import Message, Notification, User
 from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
+from src.services.library import FILM_SORTS, get_user_diary, get_user_films
+from src.services.notification_service import NotificationService
 from src.services.taste_match import compare_users
 from src.services.avatar_storage import upload_avatar, delete_avatar
 
@@ -24,6 +34,44 @@ def view_profile(username):
         profile=user,
         is_owner=current_user.is_authenticated
         and current_user.id == user.id,
+    )
+
+
+@profiles.get("/u/<string:username>/films")
+def view_films(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    library = get_user_films(
+        user,
+        sort=request.args.get("sort", "recent"),
+        page=request.args.get("page", 1, type=int),
+    )
+
+    return render_template(
+        "profiles/films.html",
+        profile=user,
+        is_owner=current_user.is_authenticated
+        and current_user.id == user.id,
+        sort_options=FILM_SORTS,
+        **library,
+    )
+
+
+@profiles.get("/u/<string:username>/diary")
+def view_diary(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    diary = get_user_diary(
+        user,
+        year=request.args.get("year", type=int),
+    )
+
+    return render_template(
+        "profiles/diary.html",
+        profile=user,
+        is_owner=current_user.is_authenticated
+        and current_user.id == user.id,
+        **diary,
     )
 
 
@@ -209,6 +257,11 @@ def delete_account():
             )
         ).delete(synchronize_session=False)
 
+        # Delete notifications this user triggered for other members.
+        Notification.query.filter(
+            Notification.actor_id == user_id
+        ).delete(synchronize_session=False)
+
         # Delete follower/following relationships.
         db.session.execute(
             db.delete(user_follows).where(
@@ -286,6 +339,19 @@ def follow_user(username):
     if not current_user.is_following(user):
         current_user.following.append(user)
         db.session.commit()
+
+        try:
+            NotificationService.notify_follow(
+                current_user._get_current_object(),
+                user,
+            )
+        except Exception:
+            # A failed alert must never block the follow itself.
+            db.session.rollback()
+            current_app.logger.exception(
+                "Could not create follower notification."
+            )
+
         flash(f"You are now following {user.username}.", "success")
 
     return _after_follow_redirect(username)

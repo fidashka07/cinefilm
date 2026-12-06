@@ -11,6 +11,96 @@ const movieCollections = {};
 
 
 // ========================================
+// COMING SOON — gold frame + countdown badge
+// ========================================
+
+function getComingSoonInfo(releaseDate) {
+    if (!releaseDate) return null;
+
+    const release = new Date(`${releaseDate}T00:00:00`);
+
+    if (Number.isNaN(release.getTime()) || !(release > new Date())) {
+        return null;
+    }
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const days = Math.max(
+        1,
+        Math.round((release - startOfToday) / 86400000)
+    );
+
+    let countdown;
+
+    if (days === 1) {
+        countdown = "TOMORROW";
+    } else if (days <= 60) {
+        countdown = `IN ${days} DAYS`;
+    } else {
+        countdown = release
+            .toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+            .toUpperCase();
+    }
+
+    return {
+        countdown,
+        full: release
+            .toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            })
+            .toUpperCase()
+    };
+}
+
+function comingSoonMarkup(movie) {
+    const info = getComingSoonInfo(movie.release_date);
+
+    if (!info) return "";
+
+    return `
+        <span class="coming-soon-frame" aria-hidden="true"></span>
+        <span class="coming-soon-badge">
+            <i class="cs-dot" aria-hidden="true"></i>
+            <span class="cs-label">COMING SOON</span>
+            <span class="cs-count">${info.countdown}</span>
+            <span class="cs-date">RELEASES ${info.full}</span>
+        </span>
+    `;
+}
+
+function localISODate(date = new Date()) {
+    const shifted = new Date(
+        date.getTime() - date.getTimezoneOffset() * 60000
+    );
+
+    return shifted.toISOString().slice(0, 10);
+}
+
+function formatDiaryDate(isoDate) {
+    if (!isoDate) return "";
+
+    return new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function diarySummaryText(diary) {
+    if (!diary || !diary.count) {
+        return "Log the day you watched it. Seen it before? Mark it as a rewatch.";
+    }
+
+    const times = diary.count === 1 ? "1 time" : `${diary.count} times`;
+
+    return `You've logged this film ${times} · last watched ${formatDiaryDate(diary.last_watched_on)}`;
+}
+
+
+// ========================================
 // LOAD MOVIES
 // ========================================
 
@@ -99,23 +189,7 @@ function renderMovies(movies, container, append = false) {
                             <div class="poster-placeholder">NO POSTER</div>
                         `
                     }
-                    ${isComingSoon ? `
-                        <svg
-                            class="coming-soon-lightning"
-                            viewBox="0 0 100 150"
-                            preserveAspectRatio="none"
-                            aria-hidden="true"
-                        >
-                            <path
-                                class="lightning-glow"
-                                d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
-                            />
-                            <path
-                                class="lightning-core"
-                                d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
-                            />
-                        </svg>
-                    ` : ""}
+                    ${comingSoonMarkup(movie)}
 
                     <div class="poster-overlay">
                         <span>★ ${rating}</span>
@@ -130,6 +204,8 @@ function renderMovies(movies, container, append = false) {
                         <span>${year}</span>
                         <span>★ ${rating}</span>
                     </div>
+
+                    ${movie.reason ? `<p class="why-pick"><i>✦</i>${escapeHTML(movie.reason)}</p>` : ""}
 
                     <button
                         class="watchlist-btn"
@@ -621,6 +697,12 @@ async function openMovieDetails(movieId) {
                                     </span>
 
                                     <span class="rating-status" aria-live="polite"></span>
+
+                                    <button
+                                        type="button"
+                                        class="rating-clear"
+                                        ${data.user_rating ? "" : "hidden"}
+                                    >✕ Remove rating</button>
                                 </div>
                             `
                             : `
@@ -630,6 +712,44 @@ async function openMovieDetails(movieId) {
                             `
                         }
                     </div>
+
+                    ${
+                        data.can_rate
+                        ? `
+                            <div class="diary-panel" data-tmdb-id="${movie.tmdb_id}" data-count="${data.diary?.count || 0}">
+                                <span class="eyebrow">YOUR DIARY</span>
+
+                                <p class="diary-info">${diarySummaryText(data.diary)}</p>
+
+                                <div class="diary-fields">
+                                    <label class="diary-field">
+                                        <span>Watched on</span>
+                                        <input
+                                            type="date"
+                                            class="diary-date"
+                                            value="${localISODate()}"
+                                            max="${localISODate()}"
+                                        >
+                                    </label>
+
+                                    <label class="diary-check">
+                                        <input
+                                            type="checkbox"
+                                            class="diary-rewatch"
+                                            ${data.diary?.count ? "checked" : ""}
+                                        >
+                                        <span>I've watched this before</span>
+                                    </label>
+                                </div>
+
+                                <div class="diary-actions">
+                                    <button type="button" class="diary-submit">＋ Add to diary</button>
+                                    <span class="diary-status" aria-live="polite"></span>
+                                </div>
+                            </div>
+                        `
+                        : ""
+                    }
 
                     ${
                         directors
@@ -790,6 +910,9 @@ movieModal.addEventListener("click", async event => {
         status.textContent = "✓ Rating saved";
         status.classList.add("rating-success");
 
+        const clear = panel.querySelector(".rating-clear");
+        if (clear) clear.hidden = false;
+
     } catch (error) {
         status.textContent = error.message;
     } finally {
@@ -799,10 +922,134 @@ movieModal.addEventListener("click", async event => {
     }
 });
 
+// Remove a rating (for example one given by mistake)
+movieModal.addEventListener("click", async event => {
+    const button = event.target.closest(".rating-clear");
+
+    if (!button) return;
+
+    const panel = button.closest(".user-rating-panel");
+    const container = panel.querySelector(".rating-stars");
+    const status = panel.querySelector(".rating-status");
+
+    button.disabled = true;
+    status.textContent = "Removing...";
+    status.classList.remove("rating-success");
+
+    try {
+        const response = await fetch(
+            `/movies/${container.dataset.tmdbId}/rating`,
+            {
+                method: "DELETE",
+                headers: { "X-CSRFToken": getCSRFToken() }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to remove rating.");
+        }
+
+        container.dataset.currentRating = 0;
+        updateRatingStars(container, 0);
+
+        button.hidden = true;
+        status.textContent = "Rating removed";
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// Coming soon cards: spotlight follows the cursor, card tilts slightly
+document.addEventListener("pointermove", event => {
+    const card = event.target.closest?.(".coming-soon-card");
+
+    if (!card) return;
+
+    const box = card.querySelector(".poster-wrapper").getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+
+    card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+    card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+    card.style.setProperty("--ry", `${((x - .5) * 9).toFixed(2)}deg`);
+    card.style.setProperty("--rx", `${((.5 - y) * 9).toFixed(2)}deg`);
+});
+
+document.addEventListener("pointerout", event => {
+    const card = event.target.closest?.(".coming-soon-card");
+
+    if (card && !card.contains(event.relatedTarget)) {
+        card.style.removeProperty("--rx");
+        card.style.removeProperty("--ry");
+    }
+});
+
+
+// ========================================
+// DIARY
+// ========================================
+
+movieModal.addEventListener("click", async event => {
+    const button = event.target.closest(".diary-submit");
+
+    if (!button) return;
+
+    const panel = button.closest(".diary-panel");
+    const status = panel.querySelector(".diary-status");
+    const info = panel.querySelector(".diary-info");
+    const dateInput = panel.querySelector(".diary-date");
+    const rewatch = panel.querySelector(".diary-rewatch");
+
+    button.disabled = true;
+    status.textContent = "Saving...";
+    status.classList.remove("diary-success", "diary-error");
+
+    try {
+        const response = await fetch(
+            `/movies/${panel.dataset.tmdbId}/diary`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken()
+                },
+                body: JSON.stringify({
+                    watched_on: dateInput.value,
+                    is_rewatch: rewatch.checked
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to save your diary entry.");
+        }
+
+        info.textContent = diarySummaryText(data.diary);
+        rewatch.checked = true;
+
+        status.textContent = "✓ Added to your diary";
+        status.classList.add("diary-success");
+
+    } catch (error) {
+        status.textContent = error.message;
+        status.classList.add("diary-error");
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
 // Movie selection
 
 document.addEventListener("click", event => {
-    const card = event.target.closest(".movie-card");
+    const card = event.target.closest(".movie-card, [data-open-movie]");
 
     if (!card) return;
 
@@ -810,7 +1057,7 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-    const card = event.target.closest(".movie-card");
+    const card = event.target.closest(".movie-card, [data-open-movie]");
 
     if (!card) return;
 
@@ -1109,23 +1356,7 @@ async function loadMoodMovies(mood, page = 1) {
                             : `<div class="poster-placeholder">NO POSTER</div>`
                         }
 
-                                                ${isComingSoon ? `
-                            <svg
-                                class="coming-soon-lightning"
-                                viewBox="0 0 100 150"
-                                preserveAspectRatio="none"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    class="lightning-glow"
-                                    d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
-                                />
-                                <path
-                                    class="lightning-core"
-                                    d="M 4 8 L 15 5 L 22 7 L 31 4 L 39 7 L 48 3 L 58 6 L 68 4 L 77 8 L 88 5 L 96 10 L 93 20 L 97 29 L 94 39 L 98 48 L 94 58 L 97 68 L 93 78 L 96 88 L 92 98 L 96 108 L 92 118 L 95 128 L 90 138 L 80 142 L 70 139 L 60 144 L 50 140 L 40 145 L 30 141 L 20 144 L 10 139 L 5 130 L 8 120 L 4 110 L 7 100 L 3 90 L 7 80 L 4 70 L 8 60 L 4 50 L 8 40 L 5 30 L 9 20 Z"
-                                />
-                            </svg>
-                        ` : ""}
+                                                ${comingSoonMarkup(movie)}
 
                         <div class="poster-overlay">
                             <span>★ ${rating}</span>

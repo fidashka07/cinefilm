@@ -16,6 +16,12 @@ class Config:
     MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER")
     MAIL_DEFAULT_NAME = os.getenv("MAIL_DEFAULT_NAME", "CINEFILM")
 
+    # Public address used for links inside emails.
+    SITE_URL = os.getenv(
+        "SITE_URL",
+        "https://cinefilm-c1ec.onrender.com",
+    ).rstrip("/")
+
     database_url = os.getenv("DATABASE_URL", "sqlite:///cinefilm.db")
 
     if database_url.startswith("postgres://"):

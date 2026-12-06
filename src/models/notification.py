@@ -15,10 +15,20 @@ class Notification(db.Model):
         index=True,
     )
 
+    # Movie-based notifications reference a movie; social ones
+    # (for example a new follower) do not.
     movie_id = db.Column(
         db.Integer,
         db.ForeignKey("movies.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
+        index=True,
+    )
+
+    # The user who triggered the notification (for example the follower).
+    actor_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
         index=True,
     )
 
@@ -33,8 +43,16 @@ class Notification(db.Model):
 
     read_at = db.Column(db.DateTime(timezone=True))
 
-    user = db.relationship("User", back_populates="notifications")
+    # Set once the notification has been delivered by email.
+    email_sent_at = db.Column(db.DateTime(timezone=True))
+
+    user = db.relationship(
+        "User",
+        back_populates="notifications",
+        foreign_keys=[user_id],
+    )
     movie = db.relationship("Movie", back_populates="notifications")
+    actor = db.relationship("User", foreign_keys=[actor_id])
 
     __table_args__ = (
         db.UniqueConstraint(

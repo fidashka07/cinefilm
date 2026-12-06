@@ -23,7 +23,13 @@
         <article class="notification-card {% if not item.read_at %}unread{% endif %}"
                  data-notification-id="{{ item.id }}">
             <div class="notification-poster">
-                {% if item.movie.poster_path %}
+                {% if item.actor %}
+                    {% if item.actor.avatar_url %}
+                    <img src="{{ item.actor.avatar_url }}" alt="{{ item.actor.username }}">
+                    {% else %}
+                    <span>{{ item.actor.username[0]|upper }}</span>
+                    {% endif %}
+                {% elif item.movie and item.movie.poster_path %}
                 <img
                     src="https://image.tmdb.org/t/p/w185{{ item.movie.poster_path }}"
                     alt="{{ item.movie.title }} poster"
@@ -34,7 +40,20 @@
             </div>
 
             <div class="notification-content">
+                <span class="notification-kind kind-{{ item.notification_type }}">
+                    {{ {
+                        'new_follower': 'New follower',
+                        'release_reminder': 'Coming soon',
+                        'release_day': 'Out today',
+                        'released': 'Now showing',
+                        'added_to_watchlist': 'Watchlist'
+                    }.get(item.notification_type, 'Update') }}
+                </span>
                 <p class="notification-message">{{ item.message }}</p>
+                {% if item.actor %}
+                <a class="notification-link"
+                   href="{{ url_for('profiles.view_profile', username=item.actor.username) }}">View profile →</a>
+                {% endif %}
                 <span class="notification-date">
                     {{ item.created_at.strftime("%d %b %Y") }}
                 </span>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CINEFILM{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-body">
+
+<div class="auth-shell">
+
+    <!-- Cinematic side -->
+    <aside class="auth-art" aria-hidden="true">
+        <div class="auth-beam"></div>
+        <div class="film-edge film-edge-left"></div>
+        <div class="film-edge film-edge-right"></div>
+
+        <div class="auth-art-content">
+            <span class="auth-art-eyebrow">{% block art_eyebrow %}YOUR PERSONAL CINEMA UNIVERSE{% endblock %}</span>
+            <h2>{% block art_title %}Every film has<br>a <span>story.</span>{% endblock %}</h2>
+            <p>{% block art_text %}Discover extraordinary films, keep a diary of everything you watch and find your next obsession.{% endblock %}</p>
+
+            <ul class="auth-points">
+                <li><span>✦</span> Rate every film you watch</li>
+                <li><span>✦</span> Keep a diary, rewatches included</li>
+                <li><span>✦</span> Get alerts when films come out</li>
+            </ul>
+        </div>
+
+        <div class="auth-art-foot">
+            <span>35MM · 24 FPS</span>
+            <span>EVERY STORY. ONE SCREEN.</span>
+        </div>
+    </aside>
+
+    <!-- Form side -->
+    <main class="auth-panel">
+        <a href="{{ url_for('index') }}" class="auth-brand">CINEFILM<span>.</span></a>
+
+        <div class="auth-card">
+            <div class="auth-card-top">
+                <span class="auth-ticket">{% block ticket %}ADMIT ONE{% endblock %}</span>
+                <span class="auth-ticket-no">Nº 001</span>
+            </div>
+
+            <h1>{% block heading %}{% endblock %}</h1>
+            <p class="auth-lead">{% block lead %}{% endblock %}</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="auth-flash auth-flash-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            {% block form %}{% endblock %}
+        </div>
+
+        <p class="auth-switch">{% block switch %}{% endblock %}</p>
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

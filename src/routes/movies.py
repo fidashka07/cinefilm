@@ -1,11 +1,11 @@
-from datetime import date
+from datetime import date, timedelta
 
 from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from src.extensions import db
-from src.models import Movie, Rating, WatchlistEntry
+from src.models import DiaryEntry, Movie, Rating, WatchlistEntry
 from src.repositories.movie_repository import MovieRepository
 from src.services.notification_service import NotificationService
 from src.services.movie_service import MovieService
@@ -198,6 +198,7 @@ def get_movies_for_user():
                     "backdrop_path": movie.get("backdrop_path"),
                     "vote_average": movie.get("vote_average"),
                     "genres": movie.get("genre_ids", []),
+                    "reason": movie.get("reason"),
                 }
                 for movie in result.get("results", [])
             ],
@@ -260,6 +261,7 @@ def get_movie_details(tmdb_id):
         ]
 
         user_rating = None
+        diary_summary = None
 
         if current_user.is_authenticated:
             rating = db.session.scalar(
@@ -271,6 +273,8 @@ def get_movie_details(tmdb_id):
 
             if rating:
                 user_rating = rating.score
+
+            diary_summary = _diary_summary(current_user.id, movie.id)
 
         return jsonify({
             "movie": {
@@ -296,6 +300,7 @@ def get_movie_details(tmdb_id):
             "trailers": trailers,
             "recommendations": recommended_movies,
             "user_rating": user_rating,
+            "diary": diary_summary,
             "can_rate": current_user.is_authenticated,
         })
 
@@ -420,6 +425,32 @@ def remove_from_watchlist(tmdb_id):
     })
 
 
+@movies.delete("/<int:tmdb_id>/rating")
+@login_required
+def remove_rating(tmdb_id):
+    movie = db.session.scalar(
+        select(Movie).where(Movie.tmdb_id == tmdb_id)
+    )
+
+    rating = None
+
+    if movie is not None:
+        rating = db.session.scalar(
+            select(Rating).where(
+                Rating.user_id == current_user.id,
+                Rating.movie_id == movie.id,
+            )
+        )
+
+    if rating is None:
+        return jsonify({"error": "You have not rated this movie."}), 404
+
+    db.session.delete(rating)
+    db.session.commit()
+
+    return jsonify({"message": "Rating removed."})
+
+
 @movies.post("/<int:tmdb_id>/rating")
 @login_required
 def rate_movie(tmdb_id):
@@ -482,3 +513,145 @@ def rate_movie(tmdb_id):
         "message": "Rating saved successfully.",
         "score": rating.score,
     }), 200
+
+
+# ----------------------------------------------------------------------
+# Diary
+# ----------------------------------------------------------------------
+
+def _diary_summary(user_id, movie_id):
+    """How often (and when last) the user has logged a film."""
+    entries = db.session.scalars(
+        select(DiaryEntry)
+        .where(
+            DiaryEntry.user_id == user_id,
+            DiaryEntry.movie_id == movie_id,
+        )
+        .order_by(DiaryEntry.watched_on.desc())
+    ).all()
+
+    return {
+        "count": len(entries),
+        "last_watched_on": (
+            entries[0].watched_on.isoformat() if entries else None
+        ),
+    }
+
+
+@movies.post("/<int:tmdb_id>/diary")
+@login_required
+def add_diary_entry(tmdb_id):
+    data = request.get_json(silent=True) or {}
+
+    raw_date = data.get("watched_on")
+
+    if raw_date in (None, ""):
+        watched_on = date.today()
+    else:
+        try:
+            watched_on = date.fromisoformat(str(raw_date))
+        except ValueError:
+            return jsonify({
+                "error": "Please choose a valid date."
+            }), 400
+
+    # One day of tolerance covers members whose local date is ahead
+    # of the server's.
+    if watched_on > date.today() + timedelta(days=1):
+        return jsonify({
+            "error": "You can't log a film on a future date."
+        }), 400
+
+    if watched_on.year < 1888:
+        return jsonify({
+            "error": "Please choose a valid date."
+        }), 400
+
+    explicit_rewatch = data.get("is_rewatch")
+
+    if explicit_rewatch is not None and not isinstance(
+        explicit_rewatch, bool
+    ):
+        return jsonify({
+            "error": "Invalid rewatch value."
+        }), 400
+
+    notes = data.get("notes")
+
+    if notes is not None:
+        notes = str(notes).strip()[:1000] or None
+
+    movie = db.session.scalar(
+        select(Movie).where(Movie.tmdb_id == tmdb_id)
+    )
+
+    if movie is None:
+        return jsonify({"error": "Movie not found."}), 404
+
+    existing = db.session.scalars(
+        select(DiaryEntry).where(
+            DiaryEntry.user_id == current_user.id,
+            DiaryEntry.movie_id == movie.id,
+        )
+    ).all()
+
+    if any(entry.watched_on == watched_on for entry in existing):
+        return jsonify({
+            "error": "This film is already in your diary for that date."
+        }), 409
+
+    # Unless told otherwise, a film seen before is a rewatch.
+    if explicit_rewatch is None:
+        is_rewatch = any(
+            entry.watched_on <= watched_on for entry in existing
+        )
+    else:
+        is_rewatch = explicit_rewatch
+
+    entry = DiaryEntry(
+        user_id=current_user.id,
+        movie_id=movie.id,
+        watched_on=watched_on,
+        is_rewatch=is_rewatch,
+        notes=notes,
+    )
+
+    db.session.add(entry)
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Failed to save diary entry.")
+        return jsonify({
+            "error": "Unable to save your diary entry."
+        }), 500
+
+    return jsonify({
+        "message": "Added to your diary.",
+        "entry": {
+            "id": entry.id,
+            "watched_on": entry.watched_on.isoformat(),
+            "is_rewatch": entry.is_rewatch,
+        },
+        "diary": _diary_summary(current_user.id, movie.id),
+    }), 201
+
+
+@movies.delete("/diary/<int:entry_id>")
+@login_required
+def delete_diary_entry(entry_id):
+    entry = db.session.scalar(
+        select(DiaryEntry).where(
+            DiaryEntry.id == entry_id,
+            DiaryEntry.user_id == current_user.id,
+        )
+    )
+
+    if entry is None:
+        return jsonify({"error": "Diary entry not found."}), 404
+
+    db.session.delete(entry)
+    db.session.commit()
+
+    return jsonify({"message": "Diary entry removed."})

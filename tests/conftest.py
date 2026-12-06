@@ -12,6 +12,10 @@ class TestConfig(Config):
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
 
+    # Never send real email from the test suite.
+    BREVO_API_KEY = None
+    MAIL_DEFAULT_SENDER = None
+
 
 @pytest.fixture
 def app():

@@ -1,0 +1,13 @@
+<div class="library-head">
+    <div class="library-avatar">
+        {% if profile.avatar_url %}
+            <img src="{{ profile.avatar_url }}" alt="">
+        {% else %}
+            {{ profile.username[0]|upper }}
+        {% endif %}
+    </div>
+    <div>
+        <h1>{{ profile.display_name or profile.username }}</h1>
+        <p>@{{ profile.username }}</p>
+    </div>
+</div>

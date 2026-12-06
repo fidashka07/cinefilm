@@ -2299,172 +2299,219 @@ footer {
 }
 
 /* ========================================
-   COMING SOON — GOLD ELECTRIC FRAME
+   COMING SOON — BOLD GOLD FRAME
+   Thick glowing gold border with a bright light racing around it.
 ======================================== */
 
-.coming-soon-card .poster-wrapper {
-    overflow: hidden;
-    isolation: isolate;
+@property --cs-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
 }
 
-.coming-soon-lightning {
+.coming-soon-card .poster-wrapper {
+    border-radius: 10px;
+    isolation: isolate;
+    border: 0;
+    animation: cs-glow 2.6s ease-in-out infinite;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+
+.coming-soon-card .poster-wrapper {
+    transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+.coming-soon-card:hover .poster-wrapper,
+.coming-soon-card:focus-visible .poster-wrapper {
+    transform: perspective(800px) translateY(-6px) scale(1.04)
+        rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    animation-duration: 1.2s;
+    transition: transform .12s ease-out;
+}
+
+/* pulsing outer halo */
+@keyframes cs-glow {
+    0%, 100% {
+        box-shadow:
+            0 0 0 1px rgba(255, 211, 106, .5),
+            0 0 14px 1px rgba(232, 164, 91, .55),
+            0 0 34px 2px rgba(232, 164, 91, .28);
+    }
+    50% {
+        box-shadow:
+            0 0 0 1px rgba(255, 224, 150, .85),
+            0 0 24px 4px rgba(255, 190, 80, .8),
+            0 0 56px 8px rgba(232, 164, 91, .42);
+    }
+}
+
+/* the frame: solid thick gold + two bright comets racing around it */
+.coming-soon-frame {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
     z-index: 5;
+    padding: 4px;
+    border-radius: inherit;
     pointer-events: none;
-    overflow: visible;
+
+    background:
+        conic-gradient(
+            from var(--cs-angle),
+            rgba(255, 255, 255, 0) 0deg,
+            #fff6d6 28deg,
+            #ffffff 40deg,
+            #fff6d6 52deg,
+            rgba(255, 255, 255, 0) 90deg,
+            rgba(255, 255, 255, 0) 180deg,
+            #fff6d6 208deg,
+            #ffffff 220deg,
+            #fff6d6 232deg,
+            rgba(255, 255, 255, 0) 270deg,
+            rgba(255, 255, 255, 0) 360deg
+        ),
+        linear-gradient(135deg, #b9741f, #ffd36a 30%, #e8a45b 55%, #ffd36a 80%, #b9741f);
+
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+
+    animation: cs-orbit 3.2s linear infinite;
+    transition: padding .3s ease;
 }
 
-.coming-soon-lightning path {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.coming-soon-card:hover .coming-soon-frame,
+.coming-soon-card:focus-visible .coming-soon-frame {
+    padding: 6px;
+    animation-duration: 1.6s;
 }
 
-.coming-soon-lightning .lightning-glow {
-    stroke: #f5ae38;
-    stroke-width: 2.8;
-    stroke-dasharray: 18 24;
-    animation: lightning-travel 2.8s linear infinite;
-    filter: url(#gold-lightning-glow);
-    opacity: .85;
+@keyframes cs-orbit {
+    to { --cs-angle: 360deg; }
 }
 
-.coming-soon-lightning .lightning-core {
-    stroke: #ffe6a3;
-    stroke-width: 1.15;
-    stroke-dasharray: 13 29;
-    animation: lightning-travel 2.8s linear infinite;
-    filter: drop-shadow(0 0 3px #f4b942);
-    opacity: .95;
+/* thin dark line inside the gold so the poster stays crisp */
+.coming-soon-card .poster-wrapper::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    z-index: 4;
+    border-radius: 7px;
+    border: 1px solid rgba(0, 0, 0, .55);
+    pointer-events: none;
 }
 
-@keyframes lightning-travel {
-    from {
-        stroke-dashoffset: 0;
-    }
-
-    to {
-        stroke-dashoffset: -168;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .coming-soon-lightning path {
-        animation: none;
-    }
-}
-/* Coming Soon — golden electric border */
-
-.coming-soon-card .poster-wrapper {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-}
-
-.coming-soon-lightning {
+/* a shine wave crosses the middle of the poster every few seconds */
+.coming-soon-card .poster-wrapper::after {
+    content: "";
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 5;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(
+        110deg,
+        transparent 30%,
+        rgba(255, 236, 190, .10) 42%,
+        rgba(255, 246, 214, .42) 50%,
+        rgba(255, 236, 190, .10) 58%,
+        transparent 70%
+    );
+    transform: translateX(-130%);
+    animation: cs-shine 4.8s ease-in-out infinite;
+}
+
+.coming-soon-card:hover .poster-wrapper::after { animation-duration: 2.4s; }
+
+@keyframes cs-shine {
+    0%, 55% { transform: translateX(-130%); }
+    100%    { transform: translateX(130%); }
+}
+
+/* cursor spotlight on hover */
+.coming-soon-card:hover .poster-wrapper::before {
+    background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 220, 140, .28),
+        transparent 55%
+    );
+}
+
+/* badge: solid gold so it can't be missed */
+.coming-soon-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 6;
+    max-width: calc(100% - 32px);
+
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    column-gap: 8px;
+
+    padding: 7px 12px 7px 10px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ffd36a, #e8a45b);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    color: #1a1208;
     pointer-events: none;
 }
 
-.coming-soon-lightning path {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.cs-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1a1208;
+    animation: cs-pulse 1.6s ease-out infinite;
 }
 
-.coming-soon-lightning .lightning-glow {
-    stroke: #f5ae38;
-    stroke-width: 3;
-    stroke-dasharray: 18 24;
-    animation: golden-lightning 2.5s linear infinite;
-    filter: drop-shadow(0 0 5px #f5ae38);
-    opacity: 0.85;
+.cs-count {
+    padding-left: 8px;
+    border-left: 1px solid rgba(26, 18, 8, .4);
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.coming-soon-lightning .lightning-core {
-    stroke: #fff0bd;
-    stroke-width: 1.2;
-    stroke-dasharray: 12 30;
-    animation: golden-lightning 2.5s linear infinite;
-    filter: drop-shadow(0 0 4px #ffd36a);
-    opacity: 0.95;
+.cs-date {
+    grid-column: 1 / -1;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    font-size: 8.5px;
+    letter-spacing: 1.2px;
+    transition: max-height .35s ease, margin-top .35s ease, opacity .3s ease;
 }
 
-@keyframes golden-lightning {
-    from {
-        stroke-dashoffset: 0;
-    }
-    to {
-        stroke-dashoffset: -168;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .coming-soon-lightning path {
-        animation: none;
-    }
-}
-
-
-/* Keep the electric effect strictly on the poster frame */
-
-.coming-soon-lightning {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-.coming-soon-lightning .lightning-glow {
-    stroke-width: 2.2;
-    stroke-dasharray: 12 28;
-    filter: drop-shadow(0 0 3px #f5ae38);
-}
-
-.coming-soon-lightning .lightning-core {
-    stroke-width: 0.9;
-    stroke-dasharray: 8 32;
-    filter: drop-shadow(0 0 2px #ffd36a);
-}
-
-/* Golden electric poster border */
-
-.coming-soon-card .poster-wrapper {
-    border: 2px solid #e8a45b;
-    border-radius: 5px;
-    box-shadow:
-        0 0 5px rgba(245, 174, 56, 0.7),
-        0 0 12px rgba(245, 174, 56, 0.3);
-}
-
-.coming-soon-lightning {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-.coming-soon-lightning .lightning-glow {
-    stroke: #f5ae38;
-    stroke-width: 2.5;
-    stroke-dasharray: 15 12;
-    filter: drop-shadow(0 0 4px #f5ae38);
+.coming-soon-card:hover .cs-date,
+.coming-soon-card:focus-visible .cs-date {
+    max-height: 12px;
+    margin-top: 7px;
     opacity: 1;
 }
 
-.coming-soon-lightning .lightning-core {
-    stroke: #fff4cf;
-    stroke-width: 1;
-    stroke-dasharray: 8 19;
-    filter: drop-shadow(0 0 3px #ffd36a);
-    opacity: 1;
+@keyframes cs-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(26, 18, 8, .55); }
+    70%  { box-shadow: 0 0 0 7px rgba(26, 18, 8, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(26, 18, 8, 0); }
+}
+
+@media (max-width: 640px) {
+    .cs-count { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .coming-soon-frame, .cs-dot,
+    .coming-soon-card .poster-wrapper { animation: none; }
+    .coming-soon-card .poster-wrapper::after { display: none; }
 }
