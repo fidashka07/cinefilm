@@ -32,6 +32,8 @@ class Comment(db.Model):
     )
 
     body = db.Column(db.Text, nullable=False)
+    media_url = db.Column(db.String(500))
+    media_type = db.Column(db.String(10))
 
     has_spoiler = db.Column(
         db.Boolean,

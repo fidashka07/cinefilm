@@ -106,6 +106,11 @@ class ProfileForm(FlaskForm):
         validators=[Optional(), Length(max=500)],
     )
 
+    cover_text = StringField(
+        "Cover text",
+        validators=[Optional(), Length(max=60)],
+    )
+
     avatar = FileField(
         "Profile picture",
         validators=[
@@ -139,7 +144,7 @@ class ProfileForm(FlaskForm):
 class MessageForm(FlaskForm):
     body = TextAreaField(
         "Message",
-        validators=[DataRequired(), Length(max=1000)],
+        validators=[Optional(), Length(max=1000)],
     )
 
     submit = SubmitField("Send")

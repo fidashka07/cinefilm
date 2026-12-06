@@ -153,3 +153,38 @@
         max-width: 88%;
     }
 }
+
+.chat-media {
+    display: block;
+    max-width: min(100%, 320px);
+    max-height: 320px;
+    object-fit: contain;
+    border-radius: 12px;
+    margin: 8px 0;
+}
+
+.chat-attach {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    margin: 8px 0;
+    color: var(--accent, #e8a45b);
+}
+
+.chat-attach input {
+    display: none;
+}
+
+.chat-media-preview img {
+    display: block;
+    max-width: 180px;
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: 10px;
+    margin: 8px 0;
+}
+
+.chat-form {
+    flex-wrap: wrap;
+    align-items: center;
+}

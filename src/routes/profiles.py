@@ -29,9 +29,48 @@ profiles = Blueprint("profiles", __name__)
 def view_profile(username):
     user = User.query.filter_by(username=username).first_or_404()
 
+    taste_dna = []
+
+    if user.is_patron:
+        genre_stats = {}
+
+        for rating in user.ratings:
+            if not rating.movie:
+                continue
+
+            for genre in rating.movie.genres:
+                stats = genre_stats.setdefault(
+                    genre.name, {"total": 0.0, "count": 0}
+                )
+                stats["total"] += rating.score
+                stats["count"] += 1
+
+        ranked = sorted(
+            (
+                {
+                    "name": name,
+                    "average": stats["total"] / stats["count"],
+                    "count": stats["count"],
+                }
+                for name, stats in genre_stats.items()
+            ),
+            key=lambda item: (item["average"], item["count"]),
+            reverse=True,
+        )[:6]
+
+        max_average = ranked[0]["average"] if ranked else 0
+
+        for item in ranked:
+            item["percentage"] = (
+                round(item["average"] / max_average * 100)
+                if max_average else 0
+            )
+            taste_dna.append(item)
+
     return render_template(
         "profiles/profile.html",
         profile=user,
+        taste_dna=taste_dna,
         is_owner=current_user.is_authenticated
         and current_user.id == user.id,
     )
@@ -130,6 +169,7 @@ def edit_profile():
 
         current_user.display_name = (form.display_name.data or "").strip() or None
         current_user.bio = (form.bio.data or "").strip() or None
+        current_user.cover_text = (form.cover_text.data or "").strip() or None
 
         if uploaded_avatar_url:
             current_user.avatar_url = uploaded_avatar_url
@@ -192,6 +232,7 @@ def edit_profile():
     if not form.is_submitted():
         form.display_name.data = current_user.display_name or ""
         form.bio.data = current_user.bio or ""
+        form.cover_text.data = current_user.cover_text or ""
         form.website_url.data = current_user.website_url or ""
         form.instagram_url.data = current_user.instagram_url or ""
 

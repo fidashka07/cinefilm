@@ -51,7 +51,7 @@
         return document.querySelector('meta[name="csrf-token"]')?.content || "";
     }
 
-    async function api(url, { method = "GET", json } = {}) {
+    async function api(url, { method = "GET", json, formData } = {}) {
         const headers = {
             Accept: "application/json",
             "X-CSRFToken": csrfToken(),
@@ -59,7 +59,9 @@
 
         const init = { method, headers, credentials: "same-origin" };
 
-        if (json !== undefined) {
+        if (formData !== undefined) {
+            init.body = formData;
+        } else if (json !== undefined) {
             headers["Content-Type"] = "application/json";
             init.body = JSON.stringify(json);
         }
@@ -360,6 +362,21 @@
         spoilerBox.type = "checkbox";
         spoilerLabel.append(spoilerBox, make("span", "", "⚠️ Spoiler"));
 
+        const mediaInput = document.createElement("input");
+        mediaInput.type = "file";
+        mediaInput.accept = "image/jpeg,image/png,image/webp,image/gif";
+        mediaInput.hidden = true;
+        mediaInput.setAttribute("aria-label", "Attach an image or GIF");
+
+        const mediaLabel = make("label", "cf-media-attach", "＋ Add image");
+        mediaLabel.appendChild(mediaInput);
+
+        const gifButton = button("cf-gif-trigger", "GIF");
+        let selectedGifUrl = null;
+
+        const mediaPreview = make("div", "cf-media-preview");
+        mediaPreview.hidden = true;
+
         const counter = make("span", "cf-counter");
         const errorLine = make("p", "cf-form-error");
         errorLine.hidden = true;
@@ -376,8 +393,8 @@
         submit.type = "submit";
         actions.appendChild(submit);
 
-        bar.append(spoilerLabel, counter, actions);
-        box.append(area, bar, errorLine);
+        bar.append(spoilerLabel, mediaLabel, gifButton, counter, actions);
+        box.append(area, mediaPreview, bar, errorLine);
         form.append(avatar(ctx.viewer), box);
 
         let busy = false;
@@ -386,7 +403,7 @@
             const length = area.value.length;
             counter.textContent = `${length}/${MAX_LENGTH}`;
             counter.classList.toggle("is-near", length > MAX_LENGTH * 0.9);
-            submit.disabled = busy || !area.value.trim();
+            submit.disabled = busy || (!area.value.trim() && !mediaInput.files.length && !selectedGifUrl);
 
             area.style.height = "auto";
             area.style.height = `${Math.min(area.scrollHeight, 220)}px`;
@@ -395,7 +412,9 @@
         async function send() {
             const text = area.value.trim();
 
-            if (!text || busy) {
+            const mediaFile = mediaInput.files[0];
+
+            if ((!text && !mediaFile && !selectedGifUrl) || busy) {
                 return;
             }
 
@@ -405,17 +424,31 @@
             refresh();
 
             try {
+                const payload = new FormData();
+                payload.append("body", text);
+                payload.append("has_spoiler", spoilerBox.checked ? "true" : "false");
+
+                if (parentId !== null) {
+                    payload.append("parent_id", parentId);
+                }
+
+                if (mediaFile) {
+                    payload.append("media", mediaFile);
+                } else if (selectedGifUrl) {
+                    payload.append("gif_url", selectedGifUrl);
+                }
+
                 const data = await api(`/movies/${ctx.tmdbId}/comments`, {
                     method: "POST",
-                    json: {
-                        body: text,
-                        parent_id: parentId,
-                        has_spoiler: spoilerBox.checked,
-                    },
+                    formData: payload,
                 });
 
                 area.value = "";
                 spoilerBox.checked = false;
+                mediaInput.value = "";
+                selectedGifUrl = null;
+                mediaPreview.replaceChildren();
+                mediaPreview.hidden = true;
 
                 if (onPosted) {
                     await onPosted(data.comment);
@@ -433,6 +466,39 @@
         form.addEventListener("submit", (event) => {
             event.preventDefault();
             send();
+        });
+
+        gifButton.addEventListener("click", () => {
+            window.CinefilmGifPicker.open(url => {
+                selectedGifUrl = url;
+                mediaInput.value = "";
+                mediaPreview.replaceChildren();
+
+                const image = make("img", "cf-media-preview-image");
+                image.src = url;
+                image.alt = "Selected GIF";
+                mediaPreview.appendChild(image);
+                mediaPreview.hidden = false;
+                refresh();
+            });
+        });
+
+        mediaInput.addEventListener("change", () => {
+            selectedGifUrl = null;
+            mediaPreview.replaceChildren();
+            const file = mediaInput.files[0];
+
+            if (file) {
+                const image = make("img", "cf-media-preview-image");
+                image.src = URL.createObjectURL(file);
+                image.alt = "Selected attachment preview";
+                mediaPreview.appendChild(image);
+                mediaPreview.hidden = false;
+            } else {
+                mediaPreview.hidden = true;
+            }
+
+            refresh();
         });
 
         area.addEventListener("input", refresh);
@@ -504,6 +570,22 @@
             body.append(text, reveal);
         } else {
             body = make("p", "cf-body", data.body);
+        }
+
+        /* image / GIF attachment */
+        if (data.media_url && !data.deleted) {
+            const media = make("img", "cf-comment-media");
+            media.src = data.media_url;
+            media.alt = data.media_type === "gif" ? "GIF attachment" : "Comment attachment";
+            media.loading = "lazy";
+
+            if (data.has_spoiler) {
+                body.appendChild(media);
+            } else {
+                const content = make("div", "cf-comment-content");
+                content.append(body, media);
+                body = content;
+            }
         }
 
         /* actions */

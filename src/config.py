@@ -10,6 +10,11 @@ load_dotenv(BASE_DIR / ".env")
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
+    ADMIN_EMAILS = {
+        email.strip().lower()
+        for email in os.getenv("ADMIN_EMAILS", "").split(",")
+        if email.strip()
+    }
 
     # Brevo API settings for transactional emails.
     BREVO_API_KEY = os.getenv("BREVO_API_KEY")
@@ -41,6 +46,8 @@ class Config:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    GIPHY_API_KEY = os.getenv("GIPHY_API_KEY")
+
     # TMDB API Read Access Token (v4)
     TMDB_READ_ACCESS_TOKEN = (
         os.getenv("TMDB_READ_ACCESS_TOKEN")
@@ -50,4 +57,4 @@ class Config:
     TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
     WTF_CSRF_ENABLED = True
-    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024

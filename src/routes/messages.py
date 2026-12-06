@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import and_, case, func, or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -9,6 +9,8 @@ from src.extensions import db, limiter
 from src.forms import MessageForm
 from src.models import Message, User
 from src.services.email_service import send_email
+from src.services.avatar_storage import upload_social_media
+from src.services.gif_provider import validate_giphy_url
 
 messages = Blueprint("messages", __name__, url_prefix="/messages")
 
@@ -100,12 +102,58 @@ def conversation(username):
 
     form = MessageForm()
 
-    if form.validate_on_submit():
+    if request.method == "POST":
+        submitted_body = (form.body.data or "").strip()
+        submitted_media = request.files.get("media")
+        submitted_gif = (request.form.get("gif_url") or "").strip()
+        if not submitted_body and not (
+            (submitted_media and submitted_media.filename) or submitted_gif
+        ):
+            form.body.process_errors = ["Write a message or attach an image/GIF."]
+
+    if form.validate_on_submit() and (
+        (form.body.data or "").strip()
+        or (request.files.get("media") and request.files["media"].filename)
+        or (request.form.get("gif_url") or "").strip()
+    ):
+        body = (form.body.data or "").strip()
+        media_file = request.files.get("media")
+        media_url = media_type = None
+        gif_url = (request.form.get("gif_url") or "").strip()
+
+        if gif_url:
+            media_url = validate_giphy_url(gif_url)
+            if not media_url:
+                flash("Invalid GIF URL.", "error")
+                return redirect(
+                    url_for("messages.conversation", username=other.username)
+                )
+            media_type = "gif"
+
+        if media_file and media_file.filename:
+            try:
+                media_url, media_type = upload_social_media(
+                    media_file, "cinefilm/messages"
+                )
+            except (ValueError, RuntimeError) as error:
+                flash(str(error), "error")
+                return redirect(
+                    url_for("messages.conversation", username=other.username)
+                )
+
+        if not body and not media_url:
+            flash("Write a message or attach an image/GIF.", "error")
+            return redirect(
+                url_for("messages.conversation", username=other.username)
+            )
+
         db.session.add(
             Message(
                 sender_id=current_user.id,
                 recipient_id=other.id,
-                body=form.body.data.strip(),
+                body=body,
+                media_url=media_url,
+                media_type=media_type,
             )
         )
         db.session.commit()
@@ -115,18 +163,16 @@ def conversation(username):
         if recipient_email:
             conversation_url = (
                 "https://cinefilm-c1ec.onrender.com"
-                + url_for(
-                    "messages.conversation",
-                    username=other.username,
-                )
+                + url_for("messages.conversation", username=other.username)
             )
+            message_preview = body[:300] if body else "Sent an image/GIF attachment."
             email_sent = send_email(
                 recipient_email,
                 f"New message from {current_user.display_name or current_user.username} on CINEFILM",
-                "You have received a new message on CINEFILM.\n\n"
-                f"From: {current_user.display_name or current_user.username} (@{current_user.username})\n"
-                f"Message: {form.body.data.strip()[:300]}\n\n"
-                f"Open your conversation: {conversation_url}\n\n"
+                "You have received a new message on CINEFILM.\\n\\n"
+                f"From: {current_user.display_name or current_user.username} (@{current_user.username})\\n"
+                f"Message: {message_preview}\\n\\n"
+                f"Open your conversation: {conversation_url}\\n\\n"
                 "Log in to CINEFILM to reply.",
             )
 

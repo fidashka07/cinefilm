@@ -134,6 +134,8 @@ def serialize_comments(comments: list[Comment], viewer_id: int | None) -> list[d
                 "parent_id": comment.parent_id,
                 "deleted": deleted,
                 "body": None if deleted else comment.body,
+                "media_url": None if deleted else comment.media_url,
+                "media_type": None if deleted else comment.media_type,
                 "has_spoiler": False if deleted else comment.has_spoiler,
                 "created_at": _iso(comment.created_at),
                 "user": None if deleted else serialize_user(comment.user),
@@ -234,8 +236,17 @@ def create_comment(
     body,
     parent_id=None,
     has_spoiler=False,
+    media_url=None,
+    media_type=None,
 ) -> Comment:
-    text = clean_body(body)
+    if body is not None and not isinstance(body, str):
+        raise CommentError("Comment must be text.")
+
+    text = (body or "").strip()
+    if text:
+        text = clean_body(text)
+    elif not media_url:
+        raise CommentError("Write something or attach an image/GIF.")
     parent = None
 
     if parent_id is not None:
@@ -257,6 +268,8 @@ def create_comment(
         movie_id=movie.id,
         parent_id=parent.id if parent else None,
         body=text,
+        media_url=media_url,
+        media_type=media_type,
         has_spoiler=has_spoiler is True,
     )
 

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}{{ config.title }} — Admin Studio{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <a href="{{ url_for('admin.dashboard') }}" class="admin-brand">
+            <span class="admin-brand-mark">C.</span>
+            <span>CINEFILM<small>ADMIN STUDIO</small></span>
+        </a>
+
+        <div class="sidebar-caption">WORKSPACE</div>
+        <a class="sidebar-link" href="{{ url_for('admin.dashboard') }}">◈ <span>Overview</span></a>
+
+        <div class="sidebar-caption">DATABASE</div>
+        {% for key, item in datasets.items() %}
+        <a class="sidebar-link {{ 'active' if key == dataset else '' }}"
+           href="{{ url_for('admin.data_view', dataset=key) }}">
+            <span class="sidebar-icon">◇</span>
+            <span>{{ item.title }}</span>
+        </a>
+        {% endfor %}
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span> SYSTEM OPERATIONAL
+        </div>
+    </aside>
+
+    <section class="admin-main">
+        <header class="admin-topbar">
+            <div>
+                <span class="eyebrow">DATABASE / {{ dataset|upper }}</span>
+                <h1>{{ config.title }} <em>Directory.</em></h1>
+                <p>Browse and manage your platform data.</p>
+            </div>
+            <div class="admin-top-actions">
+                <a href="{{ url_for('admin.dashboard') }}" class="view-site-btn">← Overview</a>
+            </div>
+        </header>
+
+        <div class="admin-section-heading">
+            <div>
+                <span class="eyebrow">DATABASE EXPLORER</span>
+                <h2>{{ config.title }}</h2>
+            </div>
+            <span class="overview-date">{{ pagination.total }} RECORDS</span>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="admin-notice {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="member-panel">
+            <form method="GET" class="admin-search">
+                <span>⌕</span>
+                <input type="search" name="q" value="{{ search }}"
+                       placeholder="Search {{ config.title|lower }}...">
+                <button type="submit">Search</button>
+            </form>
+
+            <div class="table-scroll">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            {% for column in columns %}
+                            <th>{{ column|replace('_', ' ')|upper }}</th>
+                            {% endfor %}
+                            {% if dataset in ['comments', 'reviews'] %}
+                            <th>ACTION</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in pagination.items %}
+                        <tr>
+                            {% for column in columns %}
+                            <td class="muted-cell">
+                                {% set value = row|attr(column) %}
+                                {% if column == 'body' and row.is_deleted %}
+                                    <span class="removed-label">Removed comment</span>
+                                {% elif value is none %}
+                                    —
+                                {% elif column in ['body', 'content', 'notes', 'message'] %}
+                                    {{ value|string|truncate(100, True) }}
+                                {% elif value is sameas true %}
+                                    Yes
+                                {% elif value is sameas false %}
+                                    No
+                                {% elif value.strftime is defined %}
+                                    {{ value.strftime('%Y-%m-%d %H:%M') }}
+                                {% else %}
+                                    {{ value }}
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+
+                            {% if dataset in ['comments', 'reviews'] %}
+                            <td>
+                                {% if not (dataset == 'comments' and row.is_deleted) %}
+                                <form method="POST"
+                                      action="{{ url_for('admin.moderate_delete', kind='comment' if dataset == 'comments' else 'review', item_id=row.id) }}"
+                                      onsubmit="return confirm('Remove this {{ 'comment' if dataset == 'comments' else 'review' }}?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="admin-delete-btn">Delete</button>
+                                </form>
+                                {% else %}
+                                <span class="removed-label">Removed</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ columns|length + (1 if dataset in ['comments', 'reviews'] else 0) }}"
+                                class="empty-state">No records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-pagination">
+                <span>Page {{ pagination.page }} of {{ pagination.pages or 1 }}</span>
+                <div>
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('admin.data_view', dataset=dataset, page=pagination.prev_num, q=search) }}">← Previous</a>
+                    {% endif %}
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('admin.data_view', dataset=dataset, page=pagination.next_num, q=search) }}">Next →</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <footer class="admin-footer">
+            <span>CINEFILM ADMIN STUDIO</span>
+            <span>EVERY STORY. ONE SCREEN.</span>
+        </footer>
+    </section>
+</div>
+{% endblock %}

@@ -14,9 +14,11 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(30), unique=True, nullable=False, index=True)
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
+    is_patron = db.Column(db.Boolean, default=False, nullable=False)
 
     display_name = db.Column(db.String(60))
     bio = db.Column(db.String(500))
+    cover_text = db.Column(db.String(60))
     avatar_url = db.Column(db.String(500))
 
     website_url = db.Column(db.String(500))

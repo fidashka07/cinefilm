@@ -9,6 +9,7 @@ from src.extensions import (
     login_manager,
     migrate,
 )
+from src.routes.admin import admin
 from src.routes.auth import auth
 from src.routes.comments import comments
 from src.routes.discover import discover
@@ -39,6 +40,7 @@ def create_app(config_class=Config):
     login_manager.login_view = "auth.login"
     login_manager.login_message_category = "info"
 
+    app.register_blueprint(admin)
     app.register_blueprint(auth)
     app.register_blueprint(movies)
     app.register_blueprint(comments)

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Studio — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <a href="{{ url_for('admin.dashboard') }}" class="admin-brand">
+            <span class="admin-brand-mark">C.</span>
+            <span>CINEFILM<small>ADMIN STUDIO</small></span>
+        </a>
+
+        <div class="sidebar-caption">WORKSPACE</div>
+        <a class="sidebar-link active" href="{{ url_for('admin.dashboard') }}">◈ <span>Overview</span></a>
+
+        <div class="sidebar-caption">DATABASE</div>
+        {% for key, item in datasets.items() %}
+        <a class="sidebar-link" href="{{ url_for('admin.data_view', dataset=key) }}">
+            <span class="sidebar-icon">◇</span>
+            <span>{{ item.title }}</span>
+        </a>
+        {% endfor %}
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span> SYSTEM OPERATIONAL
+        </div>
+    </aside>
+
+    <section class="admin-main">
+        <header class="admin-topbar">
+            <div>
+                <span class="eyebrow">CONTROL CENTER / 01</span>
+                <h1>Good to see you, <em>Admin.</em></h1>
+                <p>Your cinema universe, all in one place.</p>
+            </div>
+            <div class="admin-top-actions">
+                <span class="admin-live"><i></i> LIVE DATABASE</span>
+                <a href="{{ url_for('index') }}" class="view-site-btn">View website ↗</a>
+            </div>
+        </header>
+
+        <div class="admin-section-heading">
+            <div>
+                <span class="eyebrow">AT A GLANCE</span>
+                <h2>Platform overview</h2>
+            </div>
+            <span class="overview-date">CINEFILM / ANALYTICS</span>
+        </div>
+
+        <div class="stats-grid">
+            <article class="stat-card stat-featured">
+                <div class="stat-top"><span>Total members</span><span>01 / USERS</span></div>
+                <strong>{{ stats.users }}</strong>
+                <div class="stat-bottom"><span>Registered accounts</span><span>↗</span></div>
+            </article>
+            <article class="stat-card patron-stat">
+                <div class="stat-top"><span>Patron members</span><span>02 / STATUS</span></div>
+                <strong>{{ stats.patrons }}</strong>
+                <div class="stat-bottom"><span>Distinguished members</span><span>✦</span></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-top"><span>Movies</span><span>03 / CATALOG</span></div>
+                <strong>{{ stats.movies }}</strong>
+                <div class="stat-bottom"><span>In the database</span><span>▧</span></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-top"><span>Reviews</span><span>04 / COMMUNITY</span></div>
+                <strong>{{ stats.reviews }}</strong>
+                <div class="stat-bottom"><span>Published reviews</span><span>✎</span></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-top"><span>Ratings</span><span>05 / COMMUNITY</span></div>
+                <strong>{{ stats.ratings }}</strong>
+                <div class="stat-bottom"><span>Movie ratings</span><span>★</span></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-top"><span>Comments</span><span>06 / COMMUNITY</span></div>
+                <strong>{{ stats.comments }}</strong>
+                <div class="stat-bottom"><span>Community discussions</span><span>◌</span></div>
+            </article>
+        </div>
+
+        <div class="admin-section-heading database-heading">
+            <div>
+                <span class="eyebrow">PLATFORM ACTIVITY</span>
+                <h2>Growth & engagement</h2>
+            </div>
+            <div class="analytics-period">
+                <a class="{{ 'selected' if analytics.days == 7 else '' }}"
+                   href="{{ url_for('admin.dashboard', days=7, q=search) }}">7 days</a>
+                <a class="{{ 'selected' if analytics.days == 30 else '' }}"
+                   href="{{ url_for('admin.dashboard', days=30, q=search) }}">30 days</a>
+            </div>
+        </div>
+
+        <div class="analytics-grid">
+            {% for name, values in analytics.series.items() %}
+            <article class="analytics-card">
+                <span>{{ name }}</span>
+                <strong>{{ values|sum }}</strong>
+                <div class="analytics-bars">
+                    {% set maximum = values|max or 1 %}
+                    {% for value in values %}
+                    <div class="analytics-bar-wrap"
+                         title="{{ analytics.labels[loop.index0] }}: {{ value }}">
+                        <div class="analytics-bar"
+                             style="height: {{ (value / maximum * 100)|int if value else 3 }}%"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <small>Last {{ analytics.days }} days</small>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="admin-section-heading database-heading">
+            <div>
+                <span class="eyebrow">MEMBER MANAGEMENT</span>
+                <h2>The community</h2>
+            </div>
+            <span class="overview-date">LATEST 50 MEMBERS</span>
+        </div>
+
+        <div class="member-panel">
+            <form method="GET" action="{{ url_for('admin.dashboard') }}" class="admin-search">
+                <span>⌕</span>
+                <input type="search" name="q" value="{{ search }}"
+                       placeholder="Search username, email or name...">
+                <button type="submit">Search</button>
+            </form>
+
+            <div class="table-scroll">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>MEMBER</th>
+                            <th>EMAIL</th>
+                            <th>JOINED</th>
+                            <th>STATUS</th>
+                            <th>MEMBERSHIP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>
+                                <div class="member-identity">
+                                    <div class="member-avatar">
+                                        {% if user.avatar_url %}
+                                        <img src="{{ user.avatar_url }}" alt="">
+                                        {% else %}
+                                        {{ (user.username or '?')[0]|upper }}
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <strong>{{ user.display_name or user.username }}</strong>
+                                        <small>@{{ user.username }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="muted-cell">{{ user.email }}</td>
+                            <td class="muted-cell">{{ user.created_at.strftime('%b %d, %Y') if user.created_at else '—' }}</td>
+                            <td><span class="member-status"><i></i> ACTIVE</span></td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.toggle_patron', user_id=user.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="q" value="{{ search }}">
+                                    {% if user.is_patron %}
+                                    <button class="patron-toggle is-patron" type="submit">✦ PATRON</button>
+                                    {% else %}
+                                    <button class="patron-toggle" type="submit">+ Make Patron</button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="empty-state">No members found.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="admin-section-heading database-heading">
+            <div>
+                <span class="eyebrow">EXPLORE YOUR DATA</span>
+                <h2>Database directory</h2>
+            </div>
+        </div>
+
+        <div class="directory-grid">
+            {% for key, item in datasets.items() %}
+            <a href="{{ url_for('admin.data_view', dataset=key) }}" class="directory-card">
+                <span class="directory-icon">◇</span>
+                <span>{{ item.title }}</span>
+                <span class="directory-arrow">↗</span>
+            </a>
+            {% endfor %}
+        </div>
+
+        <footer class="admin-footer">
+            <span>CINEFILM ADMIN STUDIO</span>
+            <span>EVERY STORY. ONE SCREEN.</span>
+        </footer>
+    </section>
+</div>
+{% endblock %}

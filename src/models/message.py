@@ -23,6 +23,8 @@ class Message(db.Model):
     )
 
     body = db.Column(db.Text, nullable=False)
+    media_url = db.Column(db.String(500))
+    media_type = db.Column(db.String(10))
 
     created_at = db.Column(
         db.DateTime(timezone=True),

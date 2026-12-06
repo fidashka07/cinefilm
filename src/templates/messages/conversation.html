@@ -40,7 +40,14 @@
         {% for message in thread %}
 
             <div class="chat-bubble {% if message.sender_id == current_user.id %}chat-mine{% else %}chat-theirs{% endif %}">
-                <p>{{ message.body }}</p>
+                {% if message.body %}
+                    <p>{{ message.body }}</p>
+                {% endif %}
+                {% if message.media_url %}
+                    <a href="{{ message.media_url }}" target="_blank" rel="noopener noreferrer">
+                        <img class="chat-media" src="{{ message.media_url }}" alt="Message attachment" loading="lazy">
+                    </a>
+                {% endif %}
                 <span class="chat-time" title="UTC">
                     {{ message.created_at.strftime('%d %b, %H:%M') }}
                     {% if message.sender_id == current_user.id and message.read_at %}· Seen{% endif %}
@@ -58,8 +65,10 @@
     </div>
 
     <form method="POST"
+          enctype="multipart/form-data"
           action="{{ url_for('messages.conversation', username=other.username) }}"
-          class="chat-form">
+          class="chat-form"
+          id="chat-form">
 
         {{ form.csrf_token }}
 
@@ -69,8 +78,16 @@
             maxlength="1000"
             placeholder="Write a message…"
             aria-label="Message"
-            required
         >{{ form.body.data or '' }}</textarea>
+
+        <label class="chat-attach">
+            ＋ Attach image/GIF
+            <input type="file" name="media" id="chat-media-input"
+                   accept="image/jpeg,image/png,image/webp,image/gif">
+        </label>
+        <input type="hidden" name="gif_url" id="chat-gif-url">
+        <button type="button" class="cf-gif-trigger" id="chat-gif-button">GIF</button>
+        <div id="chat-media-preview" class="chat-media-preview" hidden></div>
 
         <button type="submit" class="follow-btn">Send</button>
 
@@ -85,6 +102,74 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+    (function () {
+        const input = document.getElementById("chat-media-input");
+        const preview = document.getElementById("chat-media-preview");
+        const form = document.getElementById("chat-form");
+        const gifInput = document.getElementById("chat-gif-url");
+        const gifButton = document.getElementById("chat-gif-button");
+
+        if (!input || !preview || !form || !gifInput || !gifButton) return;
+
+        let previewUrl = null;
+
+        input.addEventListener("change", () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            preview.replaceChildren();
+            preview.hidden = true;
+            gifInput.value = "";
+
+            const file = input.files[0];
+            if (!file) return;
+
+            if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+                input.value = "";
+                return;
+            }
+
+            previewUrl = URL.createObjectURL(file);
+            const image = document.createElement("img");
+            image.src = previewUrl;
+            image.alt = "Attachment preview";
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => {
+                input.value = "";
+                preview.replaceChildren();
+                preview.hidden = true;
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            });
+
+            preview.append(image, remove);
+            preview.hidden = false;
+        });
+
+        gifButton.addEventListener("click", () => {
+            window.CinefilmGifPicker.open(url => {
+                input.value = "";
+                gifInput.value = url;
+                preview.replaceChildren();
+
+                const image = document.createElement("img");
+                image.src = url;
+                image.alt = "Selected GIF";
+                preview.appendChild(image);
+                preview.hidden = false;
+            });
+        });
+
+        form.addEventListener("submit", (event) => {
+            const body = form.querySelector("textarea").value.trim();
+            if (!body && !input.files.length && !gifInput.value) {
+                event.preventDefault();
+            }
+        });
+    })();
+</script>
 <script>
     (function () {
         var thread = document.getElementById("chat-thread");

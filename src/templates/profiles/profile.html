@@ -3,14 +3,14 @@
 {% block title %}{{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261206-top5-hover') }}">
 {% endblock %}
 
 {% block content %}
 
-<section class="profile-page">
+<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}">
 
-    <div class="profile-header">
+    <div class="profile-header" data-cover-text="{{ profile.cover_text or 'YOUR CINEMA. YOUR STORY.' }}">
 
         <div class="profile-avatar">
             {% if profile.avatar_url %}
@@ -22,7 +22,11 @@
 
         <div class="profile-information">
 
+            {% if profile.is_patron %}
+            <span class="patron-badge"><span class="patron-badge-icon">&#9671;</span> PATRON</span>
+            {% else %}
             <span class="profile-label">CINEFILM MEMBER</span>
+            {% endif %}
 
             <h1>{{ profile.display_name or profile.username }}</h1>
 
@@ -116,7 +120,7 @@
     <div class="profile-section">
         <div class="section-heading">
             <span>01 / PERSONAL TASTE</span>
-            <h2>Favorite genres</h2>
+            <h2>Top Genres</h2>
         </div>
 
         {% if profile.favorite_genres %}
@@ -129,6 +133,44 @@
             <p class="empty-profile">No favorite genres added yet.</p>
         {% endif %}
     </div>
+
+    {% if profile.is_patron %}
+    <div class="profile-section patron-taste-dna">
+        <div class="section-heading">
+            <span>02 / PATRON EXCLUSIVE</span>
+            <h2>Taste DNA</h2>
+        </div>
+
+        {% if taste_dna %}
+            <div class="patron-dna-grid">
+                {% for item in taste_dna %}
+                    <div class="patron-dna-item"
+                         style="--dna-index: {{ loop.index0 }}">
+                        <div class="patron-dna-heading">
+                            <span class="patron-dna-name">{{ item.name }}</span>
+                            <span class="patron-dna-score">
+                                {{ "%.1f"|format(item.average) }}/10
+                            </span>
+                        </div>
+                        <span class="patron-dna-track">
+                            <span class="patron-dna-fill"
+                                  style="--dna-strength: {{ item.percentage }}%">
+                            </span>
+                        </span>
+                        <span class="patron-dna-count">
+                            {{ item.count }} rated
+                            {{ "film" if item.count == 1 else "films" }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty-profile">
+                Rate some films to discover your cinematic DNA.
+            </p>
+        {% endif %}
+    </div>
+    {% endif %}
 
     <div class="profile-section">
     <div class="section-heading">

@@ -34,6 +34,10 @@
             <label>{{ form.bio.label }}</label>
             {{ form.bio(class="profile-input profile-textarea", placeholder="Tell us about your relationship with cinema...") }}
 
+            <label>{{ form.cover_text.label }}</label>
+            {{ form.cover_text(class="profile-input", placeholder="YOUR CINEMA. YOUR STORY.") }}
+            <p class="form-hint">Customize the small text displayed on your profile cover. Maximum 60 characters.</p>
+
             <div class="avatar-upload-section">
                 <label for="avatar-input">Profile picture</label>
 

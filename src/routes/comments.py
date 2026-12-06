@@ -7,6 +7,8 @@ from src.extensions import db, limiter
 from src.models import Comment
 from src.services import comment_service as service
 from src.services.comment_service import CommentError
+from src.services.avatar_storage import upload_social_media
+from src.services.gif_provider import search_gifs, validate_giphy_url
 
 comments = Blueprint("comments", __name__, url_prefix="/movies")
 
@@ -22,6 +24,15 @@ def api_login_required(view):
         return view(*args, **kwargs)
 
     return wrapper
+
+
+@comments.get("/gifs")
+@limiter.limit("30 per minute")
+def gif_search():
+    try:
+        return jsonify({"gifs": search_gifs(request.args.get("q", ""))})
+    except Exception:
+        return jsonify({"error": "GIF search is temporarily unavailable."}), 503
 
 
 @comments.errorhandler(CommentError)
@@ -77,14 +88,55 @@ def list_comments(tmdb_id):
 @limiter.limit("20 per minute")
 def create_comment(tmdb_id):
     movie = _movie_or_404(tmdb_id)
-    data = request.get_json(silent=True) or {}
+
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        media_file = None
+    else:
+        data = request.form
+        media_file = request.files.get("media")
+
+    media_url = media_type = None
+    gif_url = validate_giphy_url(data.get("gif_url"))
+
+    if data.get("gif_url") and not gif_url:
+        raise CommentError("Invalid GIF URL.", 400)
+
+    if media_file and media_file.filename:
+        try:
+            media_url, media_type = upload_social_media(
+                media_file, "cinefilm/comments"
+            )
+        except (ValueError, RuntimeError) as error:
+            raise CommentError(str(error), 400)
+    elif gif_url:
+        media_url, media_type = gif_url, "gif"
+
+    parent_id = data.get("parent_id")
+    if parent_id not in (None, "", "null"):
+        if request.is_json:
+            if isinstance(parent_id, bool) or not isinstance(parent_id, int):
+                raise CommentError("Invalid comment to reply to.")
+        else:
+            if not isinstance(parent_id, str) or not parent_id.isdigit():
+                raise CommentError("Invalid comment to reply to.")
+            parent_id = int(parent_id)
+    else:
+        parent_id = None
+
+    spoiler_value = data.get("has_spoiler", False)
+    has_spoiler = spoiler_value is True or str(spoiler_value).lower() in {
+        "true", "1", "on"
+    }
 
     comment = service.create_comment(
         current_user._get_current_object(),
         movie,
         data.get("body"),
-        data.get("parent_id"),
-        data.get("has_spoiler", False),
+        parent_id,
+        has_spoiler,
+        media_url,
+        media_type,
     )
 
     return jsonify(
