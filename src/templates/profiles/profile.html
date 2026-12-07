@@ -3,16 +3,23 @@
 {% block title %}{{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261206-top5-hover') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261208-theme') }}">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/badges.css', v='20261207-badges') }}">
 {% endblock %}
 
 {% block content %}
 
-<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}">
+<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}"
+         {% if profile.is_patron %}data-theme="{{ profile_theme or 'velvet' }}"{% endif %}>
 
     <div class="profile-header" data-cover-text="{{ profile.cover_text or 'YOUR CINEMA. YOUR STORY.' }}">
+
+        {% if profile.is_patron %}
+        <span class="patron-strip patron-strip-top" aria-hidden="true"></span>
+        <span class="patron-strip patron-strip-bottom" aria-hidden="true"></span>
+        <span class="patron-spotlight" aria-hidden="true"></span>
+        {% endif %}
 
         <div class="profile-avatar">
             {% if profile.avatar_url %}
@@ -281,5 +288,8 @@
 {% endblock %}
 
 {% block scripts %}
+{% if profile.is_patron %}
+<script src="{{ url_for('static', filename='js/profile_fx.js', v='20261208-fx') }}"></script>
+{% endif %}
 <script src="{{ url_for('static', filename='js/badges.js', v='20261207-badges') }}"></script>
 {% endblock %}
