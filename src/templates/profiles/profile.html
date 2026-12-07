@@ -293,9 +293,8 @@
 {% endblock %}
 
 {% block scripts %}
+{% if profile.is_patron %}
 <script src="{{ url_for('static', filename='js/profile_fx.js', v='20261207-themes') }}"></script>
-{% if is_owner %}
-<script src="{{ url_for('static', filename='js/profile_theme_picker.js', v='20261207-picker') }}"></script>
 {% endif %}
 <script src="{{ url_for('static', filename='js/badges.js', v='20261207-badges') }}"></script>
 {% endblock %}

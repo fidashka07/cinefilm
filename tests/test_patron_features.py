@@ -143,7 +143,7 @@ def test_edit_page_shows_picker_and_preview_for_everyone(app, client):
     free = make_user("free")
     login(client, free)
 
-    page = client.get("/profile/edit").get_data(as_text=True)
+    page = client.get("/u/free/templates").get_data(as_text=True)
 
     assert "theme-picker" in page
     assert 'id="theme-preview"' in page
@@ -159,7 +159,7 @@ def test_patron_edit_page_has_enabled_radios(app, client):
     db.session.commit()
     login(client, patron)
 
-    page = client.get("/profile/edit").get_data(as_text=True)
+    page = client.get("/u/pat/templates").get_data(as_text=True)
 
     assert 'data-patron="true"' in page
     assert "Preview only" not in page
