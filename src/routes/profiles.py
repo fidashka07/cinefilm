@@ -14,22 +14,12 @@ from sqlalchemy import or_
 
 from src.extensions import db
 from src.forms import ProfileForm
-from src.models import Message, Notification, User
+from src.models import Comment, CommentLike, Message, Notification, User
 from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
-from src.services.library import (
-    FILM_SORTS,
-    get_user_comments,
-    get_user_diary,
-    get_user_films,
-)
-from src.services.profile_themes import (
-    DEFAULT_THEME,
-    PROFILE_THEMES,
-    is_valid_theme,
-    theme_for,
-)
+from src.services.library import FILM_SORTS, get_user_diary, get_user_films
 from src.services.notification_service import NotificationService
+from src.services.profile_themes import PROFILE_THEMES, DEFAULT_THEME, theme_for
 from src.services.taste_match import compare_users
 from src.services.avatar_storage import upload_avatar, delete_avatar
 
@@ -83,6 +73,8 @@ def view_profile(username):
         profile=user,
         taste_dna=taste_dna,
         profile_theme=theme_for(user),
+        profile_themes=PROFILE_THEMES,
+        selected_theme=theme_for(user) or DEFAULT_THEME,
         is_owner=current_user.is_authenticated
         and current_user.id == user.id,
     )
@@ -128,19 +120,70 @@ def view_diary(username):
 
 @profiles.get("/u/<string:username>/comments")
 def view_comments(username):
-    user = User.query.filter_by(username=username).first_or_404()
+    profile = User.query.filter_by(username=username).first_or_404()
+    page = max(request.args.get("page", 1, type=int), 1)
+    per_page = 20
 
-    data = get_user_comments(
-        user,
-        page=request.args.get("page", 1, type=int),
+    query = (
+        Comment.query
+        .filter_by(user_id=profile.id, deleted_at=None)
+        .order_by(Comment.created_at.desc(), Comment.id.desc())
     )
+
+    pagination = query.paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+
+    items = []
+    for comment in pagination.items:
+        if comment.movie is None:
+            continue
+
+        items.append({
+            "comment": comment,
+            "movie": comment.movie,
+            "score": next(
+                (
+                    rating.score for rating in profile.ratings
+                    if rating.movie_id == comment.movie_id
+                ),
+                None,
+            ),
+            "reply_to": comment.parent.user if comment.parent else None,
+            "likes": len(comment.likes),
+            "replies": len(comment.replies),
+        })
 
     return render_template(
         "profiles/comments.html",
-        profile=user,
-        is_owner=current_user.is_authenticated
-        and current_user.id == user.id,
-        **data,
+        profile=profile,
+        items=items,
+        total=query.count(),
+        page=pagination.page,
+        pages=pagination.pages,
+        is_owner=(
+            current_user.is_authenticated
+            and current_user.id == profile.id
+        ),
+    )
+
+
+@profiles.get("/u/<string:username>/templates")
+@login_required
+def view_templates(username):
+    profile = User.query.filter_by(username=username).first_or_404()
+
+    if current_user.id != profile.id:
+        return redirect(
+            url_for("profiles.view_profile", username=username)
+        )
+
+    return render_template(
+        "profiles/templates.html",
+        profile=profile,
+        is_owner=True,
+        profile_themes=PROFILE_THEMES,
+        selected_theme=theme_for(profile) or DEFAULT_THEME,
     )
 
 
@@ -169,10 +212,40 @@ def taste_match(username):
     )
 
 
+
+@profiles.post("/u/<string:username>/theme")
+@login_required
+def update_profile_theme(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    if current_user.id != user.id:
+        flash("You can only change your own profile template.", "error")
+        return redirect(url_for("profiles.view_templates", username=username))
+
+    if not current_user.is_patron:
+        flash("Saving profile templates is a Patron feature.", "error")
+        return redirect(url_for("profiles.view_templates", username=username))
+
+    selected = request.form.get("profile_theme")
+
+    if selected not in PROFILE_THEMES:
+        flash("Please select a valid template.", "error")
+        return redirect(url_for("profiles.view_templates", username=username))
+
+    current_user.profile_theme = (
+        None if selected == DEFAULT_THEME else selected
+    )
+    db.session.commit()
+
+    flash("Your profile template has been updated.", "success")
+    return redirect(url_for("profiles.view_templates", username=username))
+
+
 @profiles.route("/profile/edit", methods=["GET", "POST"])
 @login_required
 def edit_profile():
     form = ProfileForm()
+    form.profile_theme.choices = [(key, data["label"]) for key, data in PROFILE_THEMES.items()]
 
     if form.validate_on_submit():
         for field in ("website_url", "instagram_url"):
@@ -184,9 +257,7 @@ def edit_profile():
                 )
 
         if form.errors:
-            return render_template(
-                "profiles/edit.html", form=form, **_theme_context()
-            )
+            return render_template("profiles/edit.html", form=form, profile_themes=PROFILE_THEMES, selected_theme=(form.profile_theme.data or theme_for(current_user) or DEFAULT_THEME))
         uploaded_avatar_url = None
 
         if form.avatar.data and form.avatar.data.filename:
@@ -197,9 +268,13 @@ def edit_profile():
                     "Could not upload your profile picture. Please try again.",
                     "error",
                 )
-                return render_template(
-                    "profiles/edit.html", form=form, **_theme_context()
-                )
+                return render_template("profiles/edit.html", form=form, profile_themes=PROFILE_THEMES, selected_theme=(form.profile_theme.data or theme_for(current_user) or DEFAULT_THEME))
+
+        if current_user.is_patron and form.profile_theme.data in PROFILE_THEMES:
+            current_user.profile_theme = (
+                None if form.profile_theme.data == DEFAULT_THEME
+                else form.profile_theme.data
+            )
 
         current_user.display_name = (form.display_name.data or "").strip() or None
         current_user.bio = (form.bio.data or "").strip() or None
@@ -255,15 +330,6 @@ def edit_profile():
             if item.strip()
         ][:5]
 
-        # Profile templates are a Patron perk; anyone else is ignored.
-        if current_user.is_patron:
-            chosen_theme = (form.profile_theme.data or "").strip()
-
-            if is_valid_theme(chosen_theme):
-                current_user.profile_theme = (
-                    None if chosen_theme == DEFAULT_THEME else chosen_theme
-                )
-
         db.session.commit()
 
         flash("Your profile has been updated.", "success")
@@ -273,6 +339,7 @@ def edit_profile():
         )
 
     if not form.is_submitted():
+        form.profile_theme.data = theme_for(current_user) or DEFAULT_THEME
         form.display_name.data = current_user.display_name or ""
         form.bio.data = current_user.bio or ""
         form.cover_text.data = current_user.cover_text or ""
@@ -291,17 +358,7 @@ def edit_profile():
             current_user.top_actors or []
         )
 
-        form.profile_theme.data = (
-            theme_for(current_user) or DEFAULT_THEME
-        )
-
-    return render_template(
-        "profiles/edit.html", form=form, **_theme_context()
-    )
-
-
-def _theme_context():
-    return {"themes": PROFILE_THEMES}
+    return render_template("profiles/edit.html", form=form, profile_themes=PROFILE_THEMES, selected_theme=(form.profile_theme.data or theme_for(current_user) or DEFAULT_THEME))
 
 @profiles.post("/profile/avatar/remove")
 @login_required

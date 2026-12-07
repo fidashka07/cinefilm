@@ -7,4 +7,8 @@
        class="{{ 'active' if active == 'diary' }}">Diary</a>
     <a href="{{ url_for('profiles.view_comments', username=profile.username) }}"
        class="{{ 'active' if active == 'comments' }}">Comments</a>
+    {% if is_owner %}
+    <a href="{{ url_for('profiles.view_templates', username=profile.username) }}"
+       class="{{ 'active' if active == 'templates' }}">Templates</a>
+    {% endif %}
 </nav>
