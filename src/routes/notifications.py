@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, jsonify, render_template, request
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
@@ -29,6 +29,7 @@ def index():
     return render_template(
         "notifications/index.html",
         notifications=entries,
+        muted=current_user.notifications_muted,
     )
 
 
@@ -39,6 +40,27 @@ def unread_count():
 
     return jsonify({
         "count": NotificationService.unread_count(current_user.id)
+    })
+
+
+@notifications.post("/mute")
+@login_required
+def set_mute():
+    """Mute or unmute all new notifications and notification emails."""
+    data = request.get_json(silent=True) or {}
+    muted = data.get("muted")
+
+    if not isinstance(muted, bool):
+        return jsonify({"error": "A valid mute value is required."}), 400
+
+    current_user.notifications_muted = muted
+    db.session.commit()
+
+    return jsonify({
+        "muted": muted,
+        "message": (
+            "Notifications muted." if muted else "Notifications turned on."
+        ),
     })
 
 

@@ -43,6 +43,11 @@ class NotificationService:
         movie_id = movie.id if movie is not None else None
         actor_id = actor.id if actor is not None else None
 
+        recipient = db.session.get(User, user_id)
+
+        if recipient is not None and recipient.notifications_muted:
+            return None
+
         conditions = [
             Notification.user_id == user_id,
             Notification.notification_type == notification_type,
@@ -297,6 +302,9 @@ class NotificationService:
         if user is None or not user.email or not email_is_configured():
             return False
 
+        if user.notifications_muted:
+            return False
+
         try:
             subject, text, html = cls.build_email(notification)
             sent = send_email(user.email, subject, text, html=html)
@@ -338,6 +346,11 @@ class NotificationService:
 
     @staticmethod
     def unread_count(user_id):
+        user = db.session.get(User, user_id)
+
+        if user is not None and user.notifications_muted:
+            return 0
+
         return db.session.scalar(
             select(db.func.count(Notification.id)).where(
                 Notification.user_id == user_id,

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Activity — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/activity.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="activity-page">
+
+    <div class="activity-heading">
+        <span class="eyebrow">WHAT THE COMMUNITY IS WATCHING</span>
+        <h1>Activity <span>feed.</span></h1>
+        <p>Ratings, diary logs, comments and popcorn from people you follow.</p>
+    </div>
+
+    <nav class="activity-scopes" aria-label="Feed filter">
+        <a href="{{ url_for('activity.feed', scope='following') }}"
+           class="{{ 'active' if scope == 'following' }}">Following</a>
+        <a href="{{ url_for('activity.feed', scope='everyone') }}"
+           class="{{ 'active' if scope == 'everyone' }}">Everyone</a>
+    </nav>
+
+    {% if events %}
+    <div class="activity-list">
+        {% for event in events %}
+        {% set movie = event.movie %}
+        {% set person = event.user %}
+        <article class="activity-item kind-{{ event.kind }}">
+
+            <a class="activity-avatar"
+               href="{{ url_for('profiles.view_profile', username=person.username) }}"
+               aria-label="{{ person.username }}'s profile">
+                {% if person.avatar_url %}
+                    <img src="{{ person.avatar_url }}" alt="">
+                {% else %}
+                    <span>{{ person.username[0]|upper }}</span>
+                {% endif %}
+            </a>
+
+            <div class="activity-body">
+                <p class="activity-line">
+                    <a class="activity-user"
+                       href="{{ url_for('profiles.view_profile', username=person.username) }}">{{ person.display_name or person.username }}</a>
+                    {% if person.is_patron %}<span class="activity-patron" title="Patron">&#9671;</span>{% endif %}
+
+                    {% if event.kind == 'rating' %}
+                        rated
+                    {% elif event.kind == 'diary' %}
+                        watched
+                    {% elif event.kind == 'rewatch' %}
+                        rewatched
+                    {% elif event.kind == 'comment' %}
+                        commented on
+                    {% elif event.kind == 'reply' %}
+                        replied about
+                    {% elif event.kind == 'like' %}
+                        loved
+                    {% endif %}
+
+                    <button type="button" class="activity-film"
+                            data-open-movie data-movie-id="{{ movie.tmdb_id }}">{{ movie.title }}</button>
+                    {% if movie.release_date %}<span class="activity-year">{{ movie.release_date.year }}</span>{% endif %}
+                </p>
+
+                {% if event.kind == 'rating' %}
+                    <span class="activity-score">★ {{ '%.1f' % event.score }} <small>/ 10</small></span>
+                {% elif event.kind in ('diary', 'rewatch') %}
+                    <span class="activity-meta">Watched on {{ event.watched_on.strftime('%d %b %Y') }}</span>
+                    {% if event.notes %}<p class="activity-quote">{{ event.notes }}</p>{% endif %}
+                {% elif event.kind in ('comment', 'reply') %}
+                    {% if event.has_spoiler %}
+                    <button type="button" class="activity-spoiler" data-spoiler>
+                        <span class="activity-spoiler-text">{{ event.body|truncate(220) }}</span>
+                        <span class="activity-spoiler-label">Spoiler · click to reveal</span>
+                    </button>
+                    {% else %}
+                    <p class="activity-quote">{{ event.body|truncate(220) }}</p>
+                    {% endif %}
+                {% elif event.kind == 'like' %}
+                    <span class="activity-meta">🍿 gave it a popcorn</span>
+                {% endif %}
+
+                <span class="activity-time">{{ event.ago }}</span>
+            </div>
+
+            <button type="button" class="activity-poster"
+                    data-open-movie data-movie-id="{{ movie.tmdb_id }}"
+                    aria-label="Open {{ movie.title }}">
+                {% if movie.poster_path %}
+                    <img src="https://image.tmdb.org/t/p/w185{{ movie.poster_path }}" alt="" loading="lazy">
+                {% else %}
+                    <span>🎬</span>
+                {% endif %}
+            </button>
+        </article>
+        {% endfor %}
+    </div>
+
+    <div class="activity-pager">
+        {% if page > 1 %}
+            <a href="{{ url_for('activity.feed', scope=scope, page=page - 1) }}">← Newer</a>
+        {% endif %}
+        {% if has_more %}
+            <a href="{{ url_for('activity.feed', scope=scope, page=page + 1) }}">Older →</a>
+        {% endif %}
+    </div>
+
+    {% else %}
+    <div class="activity-empty">
+        <span>✦</span>
+        {% if scope == 'following' and not following %}
+            <h2>Your feed is quiet</h2>
+            <p>Follow some members and what they rate, log and say will show up here.</p>
+            <a href="{{ url_for('profiles.people') }}">Find people →</a>
+        {% elif scope == 'following' %}
+            <h2>Nothing new yet</h2>
+            <p>The people you follow haven't done anything lately.</p>
+            <a href="{{ url_for('activity.feed', scope='everyone') }}">See everyone →</a>
+        {% else %}
+            <h2>No activity yet</h2>
+            <p>Rate a film or leave a comment to get things started.</p>
+            <a href="{{ url_for('index') }}">Explore films →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-spoiler]").forEach(node => {
+    node.addEventListener("click", () => node.classList.add("is-revealed"));
+});
+</script>
+{% endblock %}

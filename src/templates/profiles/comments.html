@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Comments · {{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-page">
+    {% include "profiles/_library_head.html" %}
+    {% set active = 'comments' %}
+    {% include "profiles/_tabs.html" %}
+
+    {% if total %}
+    <div class="library-stats">
+        <div class="library-stat"><strong>{{ total }}</strong><span>Comments</span></div>
+    </div>
+
+    <div class="profile-comments">
+        {% for item in items %}
+        {% set movie = item.movie %}
+        {% set comment = item.comment %}
+        <article class="profile-comment">
+
+            <button type="button" class="profile-comment-poster"
+                    data-open-movie data-movie-id="{{ movie.tmdb_id }}"
+                    aria-label="Open {{ movie.title }}">
+                {% if movie.poster_path %}
+                    <img src="https://image.tmdb.org/t/p/w185{{ movie.poster_path }}" alt="" loading="lazy">
+                {% else %}
+                    <span>🎬</span>
+                {% endif %}
+            </button>
+
+            <div class="profile-comment-main">
+                <header class="profile-comment-head">
+                    <button type="button" class="profile-comment-film"
+                            data-open-movie data-movie-id="{{ movie.tmdb_id }}">{{ movie.title }}</button>
+                    {% if movie.release_date %}<span class="profile-comment-year">{{ movie.release_date.year }}</span>{% endif %}
+                    {% if item.score %}<span class="profile-comment-score">★ {{ '%.1f' % item.score }}</span>{% endif %}
+                </header>
+
+                {% if item.reply_to %}
+                <span class="profile-comment-context">
+                    Replying to
+                    <a href="{{ url_for('profiles.view_profile', username=item.reply_to.username) }}">@{{ item.reply_to.username }}</a>
+                </span>
+                {% endif %}
+
+                {% if comment.has_spoiler %}
+                <button type="button" class="profile-comment-spoiler" data-spoiler>
+                    <span class="profile-comment-body">{{ comment.body }}</span>
+                    <span class="profile-comment-spoiler-label">Contains spoilers · click to reveal</span>
+                </button>
+                {% else %}
+                <p class="profile-comment-body">{{ comment.body }}</p>
+                {% endif %}
+
+                {% if comment.media_url and comment.media_type in ('image', 'gif') %}
+                <img class="profile-comment-media {{ 'is-spoiler' if comment.has_spoiler }}"
+                     src="{{ comment.media_url }}" alt="" loading="lazy">
+                {% endif %}
+
+                <footer class="profile-comment-foot">
+                    <span>{{ comment.created_at.strftime('%d %b %Y') }}</span>
+                    {% if item.likes %}<span>🍿 {{ item.likes }}</span>{% endif %}
+                    {% if item.replies %}<span>💬 {{ item.replies }} {{ 'reply' if item.replies == 1 else 'replies' }}</span>{% endif %}
+                </footer>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+    <div class="library-pagination">
+        {% if page > 1 %}
+            <a class="library-pill" href="{{ url_for('profiles.view_comments', username=profile.username, page=page - 1) }}">← Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ pages }}</span>
+        {% if page < pages %}
+            <a class="library-pill" href="{{ url_for('profiles.view_comments', username=profile.username, page=page + 1) }}">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="library-empty" style="margin-top:34px">
+        <h2>No comments yet</h2>
+        <p>
+            {% if is_owner %}
+                Open any film and share your thoughts. Your comments will appear here.
+            {% else %}
+                {{ profile.display_name or profile.username }} hasn't commented on any films yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-spoiler]").forEach(node => {
+    node.addEventListener("click", () => {
+        node.classList.add("is-revealed");
+        node.closest(".profile-comment-main")
+            ?.querySelectorAll(".profile-comment-media.is-spoiler")
+            .forEach(img => img.classList.remove("is-spoiler"));
+    });
+});
+</script>
+{% endblock %}

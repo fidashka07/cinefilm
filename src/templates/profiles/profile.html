@@ -3,16 +3,21 @@
 {% block title %}{{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261206-top5-hover') }}">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/badges.css', v='20261207-badges') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261207-patron-fx') }}">
 {% endblock %}
 
 {% block content %}
 
-<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}">
+<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}"
+         {% if profile_theme %}data-theme="{{ profile_theme }}"{% endif %}>
 
     <div class="profile-header" data-cover-text="{{ profile.cover_text or 'YOUR CINEMA. YOUR STORY.' }}">
+
+        {% if profile.is_patron %}
+        <span class="patron-strip patron-strip-top" aria-hidden="true"></span>
+        <span class="patron-strip patron-strip-bottom" aria-hidden="true"></span>
+        <span class="patron-spotlight" aria-hidden="true"></span>
+        {% endif %}
 
         <div class="profile-avatar">
             {% if profile.avatar_url %}
@@ -24,56 +29,8 @@
 
         <div class="profile-information">
 
-            {% if profile.is_patron or profile.has_admin_badge %}
-            <div class="cf-badges">
-                {% if profile.has_admin_badge %}
-                <button type="button" class="cf-adm" data-cf-badge
-                        aria-label="Admin badge. Press to keep it open.">
-                    <span class="perf t"></span><span class="perf b"></span>
-                    <span class="beam"></span>
-                    <span class="txt"><b>ADMIN</b><i>VERIFIED STAFF</i></span>
-                    <span class="chk">
-                        <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#14151C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                    </span>
-                    <span class="plate">
-                        <svg class="ico" viewBox="0 0 48 48" aria-hidden="true">
-                            <circle cx="15" cy="13" r="8" fill="none" stroke="#14151C" stroke-width="3"></circle>
-                            <circle cx="33" cy="13" r="8" fill="none" stroke="#14151C" stroke-width="3"></circle>
-                            <circle cx="15" cy="13" r="2.4" fill="#14151C"></circle>
-                            <circle cx="33" cy="13" r="2.4" fill="#14151C"></circle>
-                            <rect x="5" y="22" width="31" height="17" rx="4" fill="#14151C"></rect>
-                            <rect x="36" y="26" width="8" height="9" rx="2" fill="#14151C"></rect>
-                            <circle cx="14" cy="30.5" r="3.4" fill="#F2B544"></circle>
-                            <rect x="22" y="27" width="9" height="2.6" rx="1.3" fill="#F2B544"></rect>
-                            <rect x="22" y="32" width="6" height="2.6" rx="1.3" fill="#F2B544"></rect>
-                            <rect x="9" y="39" width="3" height="5" fill="#14151C"></rect>
-                            <rect x="29" y="39" width="3" height="5" fill="#14151C"></rect>
-                        </svg>
-                    </span>
-                </button>
-                {% endif %}
-                {% if profile.is_patron %}
-                <button type="button" class="cf-pat" data-cf-badge
-                        aria-label="Patron badge. Press to keep it open.">
-                    <span class="txt"><span class="dot"></span>PATRON</span>
-                    <span class="cover"><span class="rnd"></span><span class="rnd"></span><span class="rnd"></span></span>
-                    <span class="spark"></span>
-                    <span class="bullet"></span>
-                    <span class="flash"></span>
-                    <span class="gun">
-                        <svg viewBox="0 0 48 48" aria-hidden="true">
-                            <rect x="3" y="15" width="38" height="11" rx="2.5" fill="#C9CAD6"></rect>
-                            <rect x="3" y="15" width="38" height="3" rx="1.5" fill="#E8E8F0"></rect>
-                            <rect x="1" y="18" width="4" height="5" rx="1.5" fill="#6B6E86"></rect>
-                            <path d="M30 26 L42 26 L39 43 L31 43 Z" fill="#8A8DA8"></path>
-                            <path d="M24 26 Q24 35 30 35" fill="none" stroke="#8A8DA8" stroke-width="2.4" stroke-linecap="round"></path>
-                            <rect x="38" y="11" width="5" height="5" rx="1.5" fill="#8A8DA8"></rect>
-                            <circle cx="33" cy="31" r="1.6" fill="#E9A62E"></circle>
-                        </svg>
-                    </span>
-                </button>
-                {% endif %}
-            </div>
+            {% if profile.is_patron %}
+            <span class="patron-badge"><span class="patron-badge-icon">&#9671;</span> PATRON</span>
             {% else %}
             <span class="profile-label">CINEFILM MEMBER</span>
             {% endif %}
@@ -231,7 +188,15 @@
     {% if profile.top_movies %}
         <div class="top-movie-profile-grid">
             {% for movie in profile.top_movies %}
-                <div class="top-movie-profile-card">
+                {% set openable = movie is mapping and movie.tmdb_id %}
+                <div class="top-movie-profile-card{% if openable %} is-clickable{% endif %}"
+                     {% if openable %}
+                     data-open-movie
+                     data-movie-id="{{ movie.tmdb_id }}"
+                     tabindex="0"
+                     role="button"
+                     aria-label="View details for {{ movie.title }}"
+                     {% endif %}>
                     {% if movie is mapping %}
                         {% if movie.poster_path %}
                             <img
@@ -242,6 +207,7 @@
                             <div class="top-movie-no-poster">No poster</div>
                         {% endif %}
                         <h3>{{ movie.title }}</h3>
+                        {% if openable %}<span class="top-movie-hint">DETAILS ↗</span>{% endif %}
                     {% else %}
                         <div class="top-movie-no-poster">Poster unavailable</div>
                         <h3>{{ movie }}</h3>
@@ -281,5 +247,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/badges.js', v='20261207-badges') }}"></script>
+{% if profile_theme %}
+<script src="{{ url_for('static', filename='js/profile_fx.js') }}"></script>
+{% endif %}
 {% endblock %}

@@ -249,7 +249,10 @@ const ATTACK_ON_TITAN = {
     vote_average: 8.7,
     overview: "Humanity's fight for survival begins behind the walls.",
     backdrop_path: "/rqbCbjB19amtOtFQbb3K2lgm2zv.jpg",
-    category: "THE LEGENDARY SERIES"
+    category: "THE LEGENDARY SERIES",
+    // Shown in the info panel. It is a TV series, so it has no TMDB movie page.
+    creator: "Hajime Isayama (manga)",
+    studios: "Wit Studio · MAPPA"
 };
 
 function initializeHero() {
@@ -277,6 +280,29 @@ function initializeHero() {
 
     hero.addEventListener("focusin", stopHeroTimer);
     hero.addEventListener("focusout", startHeroTimer);
+
+    // Click the slide (or the button) to see the film's details.
+    hero.classList.add("is-clickable");
+
+    hero.addEventListener("click", event => {
+        if (event.target.closest(".hero-slider-controls")) return;
+
+        openHeroDetails();
+    });
+}
+
+
+function openHeroDetails() {
+    const movie = heroMovies[currentHeroIndex];
+
+    if (!movie) return;
+
+    if (movie.tmdb_id) {
+        openMovieDetails(movie.tmdb_id);
+        return;
+    }
+
+    openFeaturedSeriesDetails(movie);
 }
 
 
@@ -366,6 +392,8 @@ function updateHeroSlide(index) {
 
         document.getElementById("hero-label").textContent =
             movie.category || "FEATURED FILM";
+
+        hero.dataset.movieId = movie.tmdb_id || "";
 
         document.getElementById("hero-counter").textContent =
             `${String(currentHeroIndex + 1).padStart(2, "0")} / ${String(heroMovies.length).padStart(2, "0")}`;
@@ -522,6 +550,113 @@ function initializeReels() {
         });
 
     });
+}
+
+
+// ========================================
+// OUTBOUND MOVIE LINKS (IMDb, Kinopoisk, Netflix, ...)
+// ========================================
+
+function movieLinksMarkup(links) {
+    if (!links || !links.length) return "";
+
+    const chip = link => `
+        <a
+            class="movie-link-chip link-${escapeHTML(link.key)}"
+            href="${escapeHTML(link.url)}"
+            target="_blank"
+            rel="noopener noreferrer"
+        >${escapeHTML(link.label)} <i>↗</i></a>
+    `;
+
+    const group = (label, items) => items.length
+        ? `
+            <div class="movie-links-group">
+                <span>${label}</span>
+                <div>${items.map(chip).join("")}</div>
+            </div>
+        `
+        : "";
+
+    return `
+        <div class="movie-links">
+            ${group("READ &amp; RATE", links.filter(link => link.group === "info"))}
+            ${group("FIND IT ON", links.filter(link => link.group === "watch"))}
+        </div>
+    `;
+}
+
+
+// ========================================
+// FEATURED SERIES PANEL (no TMDB movie page)
+// ========================================
+
+async function openFeaturedSeriesDetails(item) {
+    movieModal.classList.add("active");
+    document.body.classList.add("modal-open");
+
+    const body = movieModal.querySelector(".modal-body");
+
+    const backdrop = item.backdrop_path
+        ? `${IMAGE_BASE}original${item.backdrop_path}`
+        : "";
+
+    const year = item.release_date ? item.release_date.substring(0, 4) : "";
+
+    body.innerHTML = `
+        <div
+            class="modal-hero"
+            style="${backdrop ? `background-image: url('${backdrop}')` : ""}"
+        >
+            <div class="modal-hero-overlay"></div>
+
+            <div class="modal-title">
+                <span class="eyebrow">${escapeHTML(item.category || "FEATURED")}</span>
+                <h2>${escapeHTML(item.title)}</h2>
+                <p>
+                    ${year}
+                    · ★ ${Number(item.vote_average || 0).toFixed(1)}
+                </p>
+            </div>
+        </div>
+
+        <div class="modal-details" style="grid-template-columns: 1fr;">
+            <div class="modal-description">
+                <span class="eyebrow">THE STORY</span>
+                <p>${escapeHTML(item.overview || "")}</p>
+
+                ${item.creator ? `
+                    <div class="detail-row">
+                        <span>CREATED BY</span>
+                        <p>${escapeHTML(item.creator)}</p>
+                    </div>
+                ` : ""}
+
+                ${item.studios ? `
+                    <div class="detail-row">
+                        <span>ANIMATION</span>
+                        <p>${escapeHTML(item.studios)}</p>
+                    </div>
+                ` : ""}
+
+                <div class="series-links-slot"></div>
+            </div>
+        </div>
+    `;
+
+    try {
+        const params = new URLSearchParams({ title: item.title, year });
+        const response = await fetch(`/movies/links?${params}`);
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const slot = body.querySelector(".series-links-slot");
+
+        if (slot) slot.innerHTML = movieLinksMarkup(data.links);
+    } catch (error) {
+        console.error(error);
+    }
 }
 
 
@@ -787,6 +922,8 @@ async function openMovieDetails(movieId) {
                         `
                         : ""
                     }
+
+                    ${movieLinksMarkup(data.links)}
                 </div>
             </div>
         `;

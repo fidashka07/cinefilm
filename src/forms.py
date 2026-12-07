@@ -1,6 +1,11 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
-from wtforms import BooleanField, PasswordField, StringField, SubmitField
+from wtforms import (
+    BooleanField,
+    PasswordField,
+    StringField,
+    SubmitField,
+)
 from wtforms.validators import (
     DataRequired,
     Email,
@@ -130,6 +135,12 @@ class ProfileForm(FlaskForm):
     instagram_url = StringField(
         "Instagram URL",
         validators=[Optional(), Length(max=500)],
+    )
+
+    # Patron-only. Rendered as radio cards in the template.
+    profile_theme = StringField(
+        "Profile template",
+        validators=[Optional(), Length(max=20)],
     )
 
     favorite_genres = TextAreaField("Favorite genres")

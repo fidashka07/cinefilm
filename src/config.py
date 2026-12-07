@@ -56,5 +56,13 @@ class Config:
 
     TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
+    # HDFilmCehennemi changes its domain often, so it is set here
+    # (or with the HDFILMCEHENNEMI_URL environment variable).
+    # Leave it empty to hide the link.
+    HDFILMCEHENNEMI_URL = os.getenv(
+        "HDFILMCEHENNEMI_URL",
+        "https://www.hdfilmcehennemi.nl",
+    )
+
     WTF_CSRF_ENABLED = True
     MAX_CONTENT_LENGTH = 6 * 1024 * 1024

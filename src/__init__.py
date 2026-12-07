@@ -9,6 +9,7 @@ from src.extensions import (
     login_manager,
     migrate,
 )
+from src.routes.activity import activity
 from src.routes.admin import admin
 from src.routes.auth import auth
 from src.routes.comments import comments
@@ -40,6 +41,7 @@ def create_app(config_class=Config):
     login_manager.login_view = "auth.login"
     login_manager.login_message_category = "info"
 
+    app.register_blueprint(activity)
     app.register_blueprint(admin)
     app.register_blueprint(auth)
     app.register_blueprint(movies)

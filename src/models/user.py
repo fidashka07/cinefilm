@@ -15,7 +15,17 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     is_patron = db.Column(db.Boolean, default=False, nullable=False)
-    has_admin_badge = db.Column(db.Boolean, default=False, nullable=False)
+
+    # Patron-only profile template (see src/services/profile_themes.py).
+    profile_theme = db.Column(db.String(20))
+
+    # When True, no new notifications or notification emails are created.
+    notifications_muted = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False,
+        server_default=db.false(),
+    )
 
     display_name = db.Column(db.String(60))
     bio = db.Column(db.String(500))

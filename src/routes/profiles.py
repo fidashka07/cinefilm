@@ -17,7 +17,18 @@ from src.forms import ProfileForm
 from src.models import Message, Notification, User
 from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
-from src.services.library import FILM_SORTS, get_user_diary, get_user_films
+from src.services.library import (
+    FILM_SORTS,
+    get_user_comments,
+    get_user_diary,
+    get_user_films,
+)
+from src.services.profile_themes import (
+    DEFAULT_THEME,
+    PROFILE_THEMES,
+    is_valid_theme,
+    theme_for,
+)
 from src.services.notification_service import NotificationService
 from src.services.taste_match import compare_users
 from src.services.avatar_storage import upload_avatar, delete_avatar
@@ -71,6 +82,7 @@ def view_profile(username):
         "profiles/profile.html",
         profile=user,
         taste_dna=taste_dna,
+        profile_theme=theme_for(user),
         is_owner=current_user.is_authenticated
         and current_user.id == user.id,
     )
@@ -114,6 +126,24 @@ def view_diary(username):
     )
 
 
+@profiles.get("/u/<string:username>/comments")
+def view_comments(username):
+    user = User.query.filter_by(username=username).first_or_404()
+
+    data = get_user_comments(
+        user,
+        page=request.args.get("page", 1, type=int),
+    )
+
+    return render_template(
+        "profiles/comments.html",
+        profile=user,
+        is_owner=current_user.is_authenticated
+        and current_user.id == user.id,
+        **data,
+    )
+
+
 @profiles.get("/u/<string:username>/taste-match")
 @login_required
 def taste_match(username):
@@ -154,7 +184,9 @@ def edit_profile():
                 )
 
         if form.errors:
-            return render_template("profiles/edit.html", form=form)
+            return render_template(
+                "profiles/edit.html", form=form, **_theme_context()
+            )
         uploaded_avatar_url = None
 
         if form.avatar.data and form.avatar.data.filename:
@@ -165,7 +197,9 @@ def edit_profile():
                     "Could not upload your profile picture. Please try again.",
                     "error",
                 )
-                return render_template("profiles/edit.html", form=form)
+                return render_template(
+                    "profiles/edit.html", form=form, **_theme_context()
+                )
 
         current_user.display_name = (form.display_name.data or "").strip() or None
         current_user.bio = (form.bio.data or "").strip() or None
@@ -221,6 +255,15 @@ def edit_profile():
             if item.strip()
         ][:5]
 
+        # Profile templates are a Patron perk; anyone else is ignored.
+        if current_user.is_patron:
+            chosen_theme = (form.profile_theme.data or "").strip()
+
+            if is_valid_theme(chosen_theme):
+                current_user.profile_theme = (
+                    None if chosen_theme == DEFAULT_THEME else chosen_theme
+                )
+
         db.session.commit()
 
         flash("Your profile has been updated.", "success")
@@ -248,7 +291,17 @@ def edit_profile():
             current_user.top_actors or []
         )
 
-    return render_template("profiles/edit.html", form=form)
+        form.profile_theme.data = (
+            theme_for(current_user) or DEFAULT_THEME
+        )
+
+    return render_template(
+        "profiles/edit.html", form=form, **_theme_context()
+    )
+
+
+def _theme_context():
+    return {"themes": PROFILE_THEMES}
 
 @profiles.post("/profile/avatar/remove")
 @login_required

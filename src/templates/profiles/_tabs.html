@@ -5,4 +5,6 @@
        class="{{ 'active' if active == 'films' }}">Films</a>
     <a href="{{ url_for('profiles.view_diary', username=profile.username) }}"
        class="{{ 'active' if active == 'diary' }}">Diary</a>
+    <a href="{{ url_for('profiles.view_comments', username=profile.username) }}"
+       class="{{ 'active' if active == 'comments' }}">Comments</a>
 </nav>

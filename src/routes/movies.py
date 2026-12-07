@@ -8,6 +8,7 @@ from src.extensions import db
 from src.models import DiaryEntry, Movie, Rating, WatchlistEntry
 from src.repositories.movie_repository import MovieRepository
 from src.services.notification_service import NotificationService
+from src.services.movie_links import build_movie_links
 from src.services.movie_service import MovieService
 from src.services.tmdb_client import TMDBClient, TMDBError
 
@@ -66,6 +67,33 @@ def search_movies():
         return jsonify({
             "error": "Movie search is temporarily unavailable."
         }), 502
+
+def _links_for(title, year, tmdb_id=None, imdb_id=None):
+    return build_movie_links(
+        title,
+        year=year,
+        tmdb_id=tmdb_id,
+        imdb_id=imdb_id,
+        hdfilmcehennemi_url=current_app.config.get(
+            "HDFILMCEHENNEMI_URL", ""
+        ),
+    )
+
+
+@movies.get("/links")
+def get_movie_links():
+    """Outbound links for a title that has no TMDB movie page
+    (for example the featured series on the home page)."""
+    title = request.args.get("title", "").strip()[:200]
+    year = request.args.get("year", "").strip()[:4]
+
+    if not title:
+        return jsonify({"error": "A title is required."}), 400
+
+    return jsonify({
+        "links": _links_for(title, year if year.isdigit() else None),
+    })
+
 
 @movies.get("/<category>")
 def get_movies(category):
@@ -299,6 +327,12 @@ def get_movie_details(tmdb_id):
             "cast": cast,
             "trailers": trailers,
             "recommendations": recommended_movies,
+            "links": _links_for(
+                movie.title,
+                movie.release_date.year if movie.release_date else None,
+                tmdb_id=movie.tmdb_id,
+                imdb_id=result.get("imdb_id"),
+            ),
             "user_rating": user_rating,
             "diary": diary_summary,
             "can_rate": current_user.is_authenticated,
