@@ -17,7 +17,7 @@ from src.forms import ProfileForm
 from src.models import Comment, CommentLike, Message, Notification, User
 from src.models.associations import user_follows
 from src.routes.auth import is_safe_redirect_url
-from src.services.library import FILM_SORTS, get_user_diary, get_user_films
+from src.services.library import FILM_SORTS, get_user_comments, get_user_diary, get_user_films
 from src.services.notification_service import NotificationService
 from src.services.profile_themes import PROFILE_THEMES, DEFAULT_THEME, theme_for
 from src.services.taste_match import compare_users
@@ -120,51 +120,19 @@ def view_diary(username):
 
 @profiles.get("/u/<string:username>/comments")
 def view_comments(username):
-    profile = User.query.filter_by(username=username).first_or_404()
-    page = max(request.args.get("page", 1, type=int), 1)
-    per_page = 20
+    user = User.query.filter_by(username=username).first_or_404()
 
-    query = (
-        Comment.query
-        .filter_by(user_id=profile.id, deleted_at=None)
-        .order_by(Comment.created_at.desc(), Comment.id.desc())
+    data = get_user_comments(
+        user,
+        page=request.args.get("page", 1, type=int),
     )
-
-    pagination = query.paginate(
-        page=page, per_page=per_page, error_out=False
-    )
-
-    items = []
-    for comment in pagination.items:
-        if comment.movie is None:
-            continue
-
-        items.append({
-            "comment": comment,
-            "movie": comment.movie,
-            "score": next(
-                (
-                    rating.score for rating in profile.ratings
-                    if rating.movie_id == comment.movie_id
-                ),
-                None,
-            ),
-            "reply_to": comment.parent.user if comment.parent else None,
-            "likes": len(comment.likes),
-            "replies": len(comment.replies),
-        })
 
     return render_template(
         "profiles/comments.html",
-        profile=profile,
-        items=items,
-        total=query.count(),
-        page=pagination.page,
-        pages=pagination.pages,
-        is_owner=(
-            current_user.is_authenticated
-            and current_user.id == profile.id
-        ),
+        profile=user,
+        is_owner=current_user.is_authenticated
+        and current_user.id == user.id,
+        **data,
     )
 
 
