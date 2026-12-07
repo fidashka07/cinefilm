@@ -29,6 +29,7 @@ def index():
     return render_template(
         "notifications/index.html",
         notifications=entries,
+        muted=current_user.notifications_muted,
     )
 
 
@@ -98,14 +99,20 @@ def watchlist():
 
 @notifications.post("/mute")
 @login_required
-def toggle_mute():
+def set_mute():
+    """Mute or unmute notifications and notification emails."""
     data = request.get_json(silent=True) or {}
     muted = data.get("muted")
 
-    if type(muted) is not bool:
-        return jsonify({"error": "muted must be a boolean."}), 400
+    if not isinstance(muted, bool):
+        return jsonify({"error": "A valid mute value is required."}), 400
 
     current_user.notifications_muted = muted
     db.session.commit()
 
-    return jsonify({"muted": current_user.notifications_muted})
+    return jsonify({
+        "muted": muted,
+        "message": (
+            "Notifications muted." if muted else "Notifications turned on."
+        ),
+    })
