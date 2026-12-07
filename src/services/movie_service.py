@@ -84,7 +84,6 @@ class MovieService:
                 "credits": data.get("credits", {}),
                 "videos": data.get("videos", {}),
                 "recommendations": data.get("recommendations", {}),
-                "imdb_id": data.get("imdb_id"),
             }
 
         except Exception:

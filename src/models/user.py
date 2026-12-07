@@ -17,6 +17,9 @@ class User(UserMixin, db.Model):
     is_patron = db.Column(db.Boolean, default=False, nullable=False)
     has_admin_badge = db.Column(db.Boolean, default=False, nullable=False)
 
+    profile_theme = db.Column(db.String(20), nullable=True)
+    notifications_muted = db.Column(db.Boolean, default=False, nullable=False)
+
     display_name = db.Column(db.String(60))
     bio = db.Column(db.String(500))
     cover_text = db.Column(db.String(60))

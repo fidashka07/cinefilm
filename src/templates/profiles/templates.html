@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Templates — {{ profile.display_name or profile.username }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261207-templates') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-page">
+    {% include "profiles/_library_head.html" %}
+
+    {% set active = 'templates' %}
+    {% include "profiles/_tabs.html" %}
+
+    <div class="profile-section profile-templates-section">
+        <div class="section-heading">
+            <span>04 / MAKE IT YOURS</span>
+            <h2>My Templates</h2>
+            <p>Every cinema has a mood. Choose the one that tells your story.</p>
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('profiles.update_profile_theme', username=profile.username) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="theme-picker"
+                 data-patron="{{ 'true' if profile.is_patron else 'false' }}">
+                {% for key, theme in profile_themes.items() %}
+                <label class="theme-card {% if selected_theme == key %}is-previewing{% endif %}"
+                       data-theme="{{ key }}">
+                    <input type="radio"
+                           name="profile_theme"
+                           value="{{ key }}"
+                           {% if selected_theme == key %}checked{% endif %}
+                           {% if not profile.is_patron %}disabled{% endif %}>
+                    <span class="theme-swatches">
+                        {% for color in theme.swatch %}
+                        <i style="background: {{ color }}"></i>
+                        {% endfor %}
+                    </span>
+                    <strong>{{ theme.label }}</strong>
+                    <span class="theme-blurb">{{ theme.blurb }}</span>
+                    <small class="theme-interaction">{{ theme.interaction }}</small>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="theme-preview-wrap">
+                <div class="theme-preview-label">
+                    <span>LIVE PREVIEW</span>
+                    <strong id="theme-preview-name">{{ profile_themes[selected_theme].label }}</strong>
+                </div>
+
+                <div id="theme-preview"
+                     class="patron-profile theme-preview"
+                     data-theme="{{ selected_theme }}">
+
+                    <div class="profile-header">
+                        <div class="profile-avatar">
+                            {% if profile.avatar_url %}
+                                <img src="{{ profile.avatar_url }}" alt="">
+                            {% else %}
+                                <span>{{ profile.username[0]|upper }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="profile-information">
+                            <h1>{{ profile.display_name or profile.username }}</h1>
+                            <p>@{{ profile.username }}</p>
+                            <div class="profile-stats">
+                                <span><strong>01</strong> YOUR CINEMA</span>
+                                <span><strong>14</strong> ATMOSPHERES</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="theme-preview-body">
+                        <span>YOUR CINEMA. YOUR STORY.</span>
+                        <div class="theme-preview-posters">
+                            <i></i><i></i><i></i><i></i><i></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if profile.is_patron %}
+            <button type="submit" class="profile-edit-btn">
+                Save Template
+            </button>
+            {% else %}
+            <p class="form-hint">
+                Explore all 14 atmospheres. Become a Patron to save your favourite.
+            </p>
+            {% endif %}
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profile_fx.js', v='20261207-themes') }}"></script>
+<script src="{{ url_for('static', filename='js/profile_theme_picker.js', v='20261207-picker-live') }}"></script>
+{% endblock %}

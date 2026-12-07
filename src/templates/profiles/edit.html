@@ -3,7 +3,7 @@
 {% block title %}Edit Profile — CINEFILM{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261207-patron-fx') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -73,101 +73,6 @@
             </div>
         </div>
 
-        <div class="form-section theme-section {% if not current_user.is_patron %}is-locked{% endif %}">
-            <h2>
-                Profile template
-                <span class="patron-only-tag"><i>&#9671;</i> PATRON</span>
-            </h2>
-
-            {% if current_user.is_patron %}
-                <p class="form-hint">
-                    Pick the look and the interaction of your profile page.
-                    Everyone who visits it will see it. Try one and watch the preview.
-                </p>
-            {% else %}
-                <p class="form-hint">
-                    Profile templates are a Patron perk. You can try every one in the
-                    preview below, but only Patrons can use them on their profile.
-                </p>
-            {% endif %}
-
-            <div class="theme-preview-wrap">
-                <div class="theme-preview-label">
-                    <span>LIVE PREVIEW</span>
-                    <strong id="theme-preview-name"></strong>
-                    {% if not current_user.is_patron %}<em>Preview only</em>{% endif %}
-                </div>
-
-                <div class="patron-profile theme-preview" id="theme-preview"
-                     data-theme="{{ form.profile_theme.data or 'velvet' }}">
-                    <div class="profile-header" data-cover-text="{{ form.cover_text.data or 'YOUR CINEMA. YOUR STORY.' }}">
-                        <span class="patron-strip patron-strip-top" aria-hidden="true"></span>
-                        <span class="patron-strip patron-strip-bottom" aria-hidden="true"></span>
-                        <span class="patron-spotlight" aria-hidden="true"></span>
-
-                        <div class="profile-avatar">
-                            {% if current_user.avatar_url %}
-                                <img src="{{ current_user.avatar_url }}" alt="">
-                            {% else %}
-                                <span>{{ current_user.username[0]|upper }}</span>
-                            {% endif %}
-                        </div>
-
-                        <div class="profile-information">
-                            <span class="patron-badge"><span class="patron-badge-icon">&#9671;</span> PATRON</span>
-                            <h1>{{ current_user.display_name or current_user.username }}</h1>
-                            <p class="profile-username">@{{ current_user.username }}</p>
-
-                            <div class="profile-stats">
-                                <a aria-hidden="true" tabindex="-1"><strong>{{ current_user.followers_count }}</strong><span>Followers</span></a>
-                                <a aria-hidden="true" tabindex="-1"><strong>{{ current_user.following_count }}</strong><span>Following</span></a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="profile-section theme-preview-body">
-                        <div class="section-heading"><span>01 / PERSONAL TASTE</span></div>
-
-                        <div class="genre-list">
-                            <span>Drama</span><span>Thriller</span><span>Sci-Fi</span>
-                        </div>
-
-                        <div class="theme-preview-posters" aria-hidden="true">
-                            {% for movie in (current_user.top_movies or [])[:5] %}
-                                {% if movie is mapping and movie.poster_path %}
-                                    <img src="https://image.tmdb.org/t/p/w185{{ movie.poster_path }}" alt="">
-                                {% else %}
-                                    <i></i>
-                                {% endif %}
-                            {% else %}
-                                <i></i><i></i><i></i><i></i><i></i>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="theme-picker" role="radiogroup" aria-label="Profile template"
-                 data-patron="{{ 'true' if current_user.is_patron else 'false' }}">
-                {% for key, theme in themes.items() %}
-                <label class="theme-card" data-theme="{{ key }}">
-                    <input type="radio"
-                           name="profile_theme"
-                           value="{{ key }}"
-                           {% if form.profile_theme.data == key %}checked{% endif %}
-                           {% if not current_user.is_patron %}disabled{% endif %}>
-                    <span class="theme-swatch"
-                          style="--sw-bg: {{ theme.swatch[0] }}; --sw-a: {{ theme.swatch[1] }}; --sw-b: {{ theme.swatch[2] }};">
-                        <i></i><i></i><i></i>
-                    </span>
-                    <strong>{{ theme.label }}</strong>
-                    <small>{{ theme.blurb }}</small>
-                    <span class="theme-interaction">&#9889; {{ theme.interaction }}</span>
-                </label>
-                {% endfor %}
-            </div>
-        </div>
-
         <div class="form-section">
             <h2>Social links</h2>
 
@@ -177,6 +82,7 @@
             <label>{{ form.instagram_url.label }}</label>
             {{ form.instagram_url(class="profile-input", placeholder="https://instagram.com/username") }}
         </div>
+
 
         <div class="form-section">
             <h2>Your cinematic taste</h2>
@@ -288,9 +194,9 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/top_movies.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_fx.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_theme_picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/top_movies.js') }}"></script>
 
 <script>
     const avatarInput = document.getElementById("avatar-input");
