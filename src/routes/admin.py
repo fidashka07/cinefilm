@@ -23,8 +23,11 @@ def admin_required(view):
     @login_required
     def wrapped(*args, **kwargs):
         allowed = current_app.config.get("ADMIN_EMAILS", set())
-        if (current_user.email or "").lower() not in allowed:
+        email = (current_user.email or "").strip().lower()
+
+        if email not in allowed:
             abort(403)
+
         return view(*args, **kwargs)
     return wrapped
 

@@ -3,7 +3,7 @@
 {% block title %}Admin Studio — CINEFILM{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css', v='20261207-admin-badge') }}">
 {% endblock %}
 
 {% block content %}
@@ -125,6 +125,12 @@
             <span class="overview-date">LATEST 50 MEMBERS</span>
         </div>
 
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="admin-notice {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
         <div class="member-panel">
             <form method="GET" action="{{ url_for('admin.dashboard') }}" class="admin-search">
                 <span>⌕</span>
@@ -166,6 +172,7 @@
                             <td class="muted-cell">{{ user.created_at.strftime('%b %d, %Y') if user.created_at else '—' }}</td>
                             <td><span class="member-status"><i></i> ACTIVE</span></td>
                             <td>
+                                <div class="membership-cell">
                                 <form method="POST" action="{{ url_for('admin.toggle_patron', user_id=user.id) }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="q" value="{{ search }}">
@@ -175,6 +182,16 @@
                                     <button class="patron-toggle" type="submit">+ Make Patron</button>
                                     {% endif %}
                                 </form>
+                                <form method="POST" action="{{ url_for('admin.toggle_admin', user_id=user.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="q" value="{{ search }}">
+                                    {% if user.has_admin_badge %}
+                                    <button class="admin-toggle is-admin" type="submit">▣ ADMIN BADGE</button>
+                                    {% else %}
+                                    <button class="admin-toggle" type="submit">+ Give Badge</button>
+                                    {% endif %}
+                                </form>
+                                </div>
                             </td>
                         </tr>
                     {% else %}

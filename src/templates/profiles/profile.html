@@ -3,21 +3,16 @@
 {% block title %}{{ profile.display_name or profile.username }} — CINEFILM{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261207-patron-fx') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css', v='20261206-top5-hover') }}">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/badges.css', v='20261207-badges') }}">
 {% endblock %}
 
 {% block content %}
 
-<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}"
-         {% if profile_theme %}data-theme="{{ profile_theme }}"{% endif %}>
+<section class="profile-page {% if profile.is_patron %}patron-profile{% endif %}">
 
     <div class="profile-header" data-cover-text="{{ profile.cover_text or 'YOUR CINEMA. YOUR STORY.' }}">
-
-        {% if profile.is_patron %}
-        <span class="patron-strip patron-strip-top" aria-hidden="true"></span>
-        <span class="patron-strip patron-strip-bottom" aria-hidden="true"></span>
-        <span class="patron-spotlight" aria-hidden="true"></span>
-        {% endif %}
 
         <div class="profile-avatar">
             {% if profile.avatar_url %}
@@ -236,15 +231,7 @@
     {% if profile.top_movies %}
         <div class="top-movie-profile-grid">
             {% for movie in profile.top_movies %}
-                {% set openable = movie is mapping and movie.tmdb_id %}
-                <div class="top-movie-profile-card{% if openable %} is-clickable{% endif %}"
-                     {% if openable %}
-                     data-open-movie
-                     data-movie-id="{{ movie.tmdb_id }}"
-                     tabindex="0"
-                     role="button"
-                     aria-label="View details for {{ movie.title }}"
-                     {% endif %}>
+                <div class="top-movie-profile-card">
                     {% if movie is mapping %}
                         {% if movie.poster_path %}
                             <img
@@ -255,7 +242,6 @@
                             <div class="top-movie-no-poster">No poster</div>
                         {% endif %}
                         <h3>{{ movie.title }}</h3>
-                        {% if openable %}<span class="top-movie-hint">DETAILS ↗</span>{% endif %}
                     {% else %}
                         <div class="top-movie-no-poster">Poster unavailable</div>
                         <h3>{{ movie }}</h3>
@@ -295,7 +281,5 @@
 {% endblock %}
 
 {% block scripts %}
-{% if profile_theme %}
-<script src="{{ url_for('static', filename='js/profile_fx.js') }}"></script>
-{% endif %}
+<script src="{{ url_for('static', filename='js/badges.js', v='20261207-badges') }}"></script>
 {% endblock %}
