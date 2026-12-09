@@ -212,6 +212,13 @@ function renderMovies(movies, container, append = false) {
                         data-watchlist-id="${movie.tmdb_id}"
                         type="button"
                     >＋ Watchlist</button>
+                    <button
+                        class="not-interested-btn"
+                        data-not-interested-id="${movie.tmdb_id}"
+                        type="button"
+                        aria-label="Don't recommend ${escapeHTML(movie.title)} again"
+                        title="Don't show this movie again"
+                    >× Not interested</button>
                 </div>
             </article>
         `;
@@ -1186,14 +1193,16 @@ movieModal.addEventListener("click", async event => {
 // Movie selection
 
 document.addEventListener("click", event => {
-    const card = event.target.closest(".movie-card, [data-open-movie]");
+    if (event.target.closest("button, a, input, textarea, select")) return;
 
+    const card = event.target.closest(".movie-card, [data-open-movie]");
     if (!card) return;
 
     openMovieDetails(card.dataset.movieId);
 });
 
 document.addEventListener("keydown", event => {
+    if (event.target.closest("button, a, input, textarea, select")) return;
     const card = event.target.closest(".movie-card, [data-open-movie]");
 
     if (!card) return;
@@ -1511,6 +1520,7 @@ async function loadMoodMovies(mood, page = 1) {
                         </div>
 
                         <button class="watchlist-btn" data-watchlist-id="${movie.tmdb_id}" type="button">＋ Watchlist</button>
+                        <button class="not-interested-btn" data-not-interested-id="${movie.tmdb_id}" type="button" title="Don't show this movie again">× Not interested</button>
                     </div>
                 </article>
             `;
@@ -1627,6 +1637,42 @@ document.addEventListener("click", async event => {
     } catch (error) {
         alert(error.message);
         button.disabled = false;
+    }
+});
+
+document.addEventListener("click", async event => {
+    const button = event.target.closest(".not-interested-btn");
+    if (!button) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const movieId = button.dataset.notInterestedId;
+    const card = button.closest(".movie-card");
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`/movies/not-interested/${movieId}`, {
+            method: "POST",
+            headers: { "X-CSRFToken": getCSRFToken() }
+        });
+        const data = await response.json();
+
+        if (response.status === 401) {
+            window.location.href = "/auth/login";
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(data.error || data.message || "Unable to save this preference.");
+        }
+
+        document.querySelectorAll(`.movie-card[data-movie-id="${movieId}"]`).forEach(movieCard => {
+            movieCard.classList.add("movie-card-dismissed");
+            window.setTimeout(() => movieCard.remove(), 180);
+        });
+    } catch (error) {
+        button.disabled = false;
+        alert(error.message);
     }
 });
 

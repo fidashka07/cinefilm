@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from src.extensions import db
-from src.models import Genre, Movie, Notification, Rating, User, WatchlistEntry
+from src.models import Genre, Movie, NotInterestedMovie, Notification, Rating, User, WatchlistEntry
 from src.services.tmdb_client import TMDBError
 from datetime import date, timedelta
 import unittest.mock
@@ -596,3 +596,54 @@ def test_rating_endpoint_returns_404_for_missing_movie(
 
         assert response.status_code == 404
         assert response.get_json()["error"] == "Movie not found."
+
+
+def test_not_interested_requires_login(client):
+    response = client.post("/movies/not-interested/550")
+    assert response.status_code == 302
+    assert "/auth/login" in response.location
+
+
+def test_not_interested_is_saved_once(client, app):
+    user_id = login_for_you_test_user(client, app)
+
+    first = client.post("/movies/not-interested/550")
+    second = client.post("/movies/not-interested/550")
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    with app.app_context():
+        saved = NotInterestedMovie.query.filter_by(
+            user_id=user_id, tmdb_id=550
+        ).all()
+        assert len(saved) == 1
+
+
+def test_movie_collections_hide_not_interested_movies(client, app, monkeypatch):
+    user_id = login_for_you_test_user(client, app)
+    with app.app_context():
+        db.session.add(NotInterestedMovie(user_id=user_id, tmdb_id=550))
+        db.session.commit()
+        movie = Movie(
+            tmdb_id=550,
+            title="Fight Club",
+            release_date=date(1999, 10, 15),
+        )
+        visible = Movie(
+            tmdb_id=551,
+            title="Another Film",
+            release_date=date(2000, 1, 1),
+        )
+        db.session.add_all([movie, visible])
+        db.session.commit()
+
+    service = Mock()
+    service.get_movies.return_value = {
+        "page": 1, "total_pages": 1, "total_results": 2,
+        "movies": [movie, visible],
+    }
+    monkeypatch.setattr("src.routes.movies.get_movie_service", lambda: service)
+
+    response = client.get("/movies/popular")
+    assert response.status_code == 200
+    assert [item["tmdb_id"] for item in response.get_json()["movies"]] == [551]

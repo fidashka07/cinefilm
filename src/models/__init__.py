@@ -4,6 +4,7 @@ from src.models.genre import Genre
 from src.models.message import Message
 from src.models.movie import Movie
 from src.models.movie_like import MovieLike
+from src.models.not_interested import NotInterestedMovie
 from src.models.notification import Notification
 from src.models.rating import Rating
 from src.models.review import Review
@@ -18,6 +19,7 @@ __all__ = [
     "Message",
     "Movie",
     "MovieLike",
+    "NotInterestedMovie",
     "Notification",
     "Rating",
     "Review",

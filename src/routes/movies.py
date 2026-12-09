@@ -1,11 +1,12 @@
 from datetime import date, timedelta
+from unittest import result
 
 from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from src.extensions import db
-from src.models import DiaryEntry, Movie, Rating, WatchlistEntry
+from src.models import DiaryEntry, Movie, NotInterestedMovie, Rating, WatchlistEntry
 from src.repositories.movie_repository import MovieRepository
 from src.services.notification_service import NotificationService
 from src.services.movie_links import build_movie_links
@@ -28,6 +29,40 @@ def get_movie_service():
 
     return MovieService(client)
 
+def _not_interested_ids(user_id=None):
+    """Return TMDB IDs hidden by this member (empty for guests)."""
+    if user_id is None:
+        return set()
+    return set(db.session.scalars(
+        select(NotInterestedMovie.tmdb_id).where(
+            NotInterestedMovie.user_id == user_id
+        )
+    ).all())
+
+
+def _filter_hidden_movies(items, user_id=None):
+    hidden = _not_interested_ids(user_id)
+    return [item for item in items if item.get("id", item.get("tmdb_id")) not in hidden]
+
+
+@movies.post("/not-interested/<int:tmdb_id>")
+@login_required
+def mark_not_interested(tmdb_id):
+    existing = db.session.scalar(
+        select(NotInterestedMovie).where(
+            NotInterestedMovie.user_id == current_user.id,
+            NotInterestedMovie.tmdb_id == tmdb_id,
+        )
+    )
+    if existing is None:
+        db.session.add(NotInterestedMovie(
+            user_id=current_user.id,
+            tmdb_id=tmdb_id,
+        ))
+        db.session.commit()
+    return jsonify({"message": "This movie will no longer be recommended."}), 201
+
+
 @movies.get("/search")
 def search_movies():
     query = request.args.get("q", "").strip()
@@ -41,6 +76,10 @@ def search_movies():
 
     try:
         result = get_movie_service().search_movies(query, page)
+        movie_results = _filter_hidden_movies(
+            result.get("results", []),
+            current_user.id if current_user.is_authenticated else None,
+        )
 
         return jsonify({
             "page": result.get("page", page),
@@ -57,7 +96,7 @@ def search_movies():
                     "vote_average": movie.get("vote_average"),
                     "genres": movie.get("genre_ids", []),
                 }
-                for movie in result.get("results", [])
+                for movie in movie_results
             ],
         })
 
@@ -114,6 +153,17 @@ def get_movies(category):
             return jsonify({"error": "Invalid page number."}), 400
 
         result = get_movie_service().get_movies(category, page)
+        hidden_ids = _not_interested_ids(
+            current_user.id if current_user.is_authenticated else None
+        )
+        visible_movies = []
+
+        for movie in result["movies"]:
+            attached_movie = db.session.merge(movie)
+
+            if attached_movie.tmdb_id not in hidden_ids:
+                visible_movies.append(attached_movie)
+                
 
         return jsonify({
             "page": result["page"],
@@ -135,7 +185,7 @@ def get_movies(category):
                     "popularity": movie.popularity,
                     "genres": [genre.name for genre in movie.genres],
                 }
-                for movie in result["movies"]
+                for movie in visible_movies
             ],
         })
 
@@ -169,6 +219,10 @@ def get_movies_by_mood(mood):
 
     try:
         result = get_movie_service().get_movies_by_mood(mood, page)
+        visible_movies = _filter_hidden_movies(
+            result.get("results", []),
+            current_user.id if current_user.is_authenticated else None,
+        )
 
         return jsonify({
             "page": result.get("page", page),
@@ -185,7 +239,7 @@ def get_movies_by_mood(mood):
                     "vote_average": movie.get("vote_average"),
                     "genres": movie.get("genre_ids", []),
                 }
-                for movie in result.get("results", [])
+                for movie in visible_movies
             ],
         })
 
@@ -211,6 +265,9 @@ def get_movies_for_user():
             current_user,
             page,
         )
+        visible_movies = _filter_hidden_movies(
+            result.get("results", []), current_user.id
+        )
 
         return jsonify({
             "page": result.get("page", page),
@@ -228,7 +285,7 @@ def get_movies_for_user():
                     "genres": movie.get("genre_ids", []),
                     "reason": movie.get("reason"),
                 }
-                for movie in result.get("results", [])
+                for movie in visible_movies
             ],
         })
 
@@ -277,6 +334,9 @@ def get_movie_details(tmdb_id):
             and video.get("type") == "Trailer"
         ]
 
+        hidden_ids = _not_interested_ids(
+            current_user.id if current_user.is_authenticated else None
+        )
         recommended_movies = [
             {
                 "tmdb_id": item["id"],
@@ -285,8 +345,9 @@ def get_movie_details(tmdb_id):
                 "vote_average": item.get("vote_average"),
                 "release_date": item.get("release_date"),
             }
-            for item in recommendations.get("results", [])[:12]
-        ]
+            for item in recommendations.get("results", [])
+            if item.get("id") not in hidden_ids
+        ][:12]
 
         user_rating = None
         diary_summary = None
