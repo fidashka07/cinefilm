@@ -1893,32 +1893,6 @@
     --pt-hole: rgba(255,255,255,.22);
 }
 
-.patron-profile[data-theme="technicolor"] {
-    --pt-accent: #ff5a4d;
-    --pt-gold: #3fd0c9;
-    --pt-gold-2: #ffb03b;
-    --pt-bg-a: #2d1315;
-    --pt-bg-b: #130a0b;
-    --pt-glow-1: rgba(255,90,77,.24);
-    --pt-glow-2: rgba(63,208,201,.18);
-    --pt-soft: rgba(255,90,77,.12);
-    --pt-line: rgba(255,90,77,.28);
-    --pt-hole: rgba(63,208,201,.34);
-}
-
-.patron-profile[data-theme="neon"] {
-    --pt-accent: #18e0ff;
-    --pt-gold: #ff2fb3;
-    --pt-gold-2: #7c5cff;
-    --pt-bg-a: #0e1330;
-    --pt-bg-b: #060814;
-    --pt-glow-1: rgba(24,224,255,.24);
-    --pt-glow-2: rgba(255,47,179,.2);
-    --pt-soft: rgba(24,224,255,.10);
-    --pt-line: rgba(24,224,255,.30);
-    --pt-hole: rgba(255,47,179,.40);
-}
-
 .patron-profile[data-theme="gold"] {
     --pt-accent: #f0c35a;
     --pt-gold: #f6d98a;
@@ -1932,17 +1906,19 @@
     --pt-hole: rgba(240,195,90,.34);
 }
 
-.patron-profile[data-theme="sakura"] {
-    --pt-accent: #ff9ec1;
-    --pt-gold: #ffe3b8;
-    --pt-gold-2: #d9739f;
-    --pt-bg-a: #2c1721;
-    --pt-bg-b: #140a10;
-    --pt-glow-1: rgba(255,158,193,.22);
-    --pt-glow-2: rgba(255,227,184,.14);
-    --pt-soft: rgba(255,158,193,.11);
-    --pt-line: rgba(255,158,193,.28);
-    --pt-hole: rgba(255,227,184,.30);
+/* --- Box Office ---------------------------------------------------- */
+
+.patron-profile[data-theme="tickets"] {
+    --pt-accent: #ff8a5b;
+    --pt-gold: #ffe2a8;
+    --pt-gold-2: #c8483a;
+    --pt-bg-a: #14203d;
+    --pt-bg-b: #070b18;
+    --pt-glow-1: rgba(255,138,91,.22);
+    --pt-glow-2: rgba(90,130,255,.20);
+    --pt-soft: rgba(255,138,91,.10);
+    --pt-line: rgba(255,200,140,.28);
+    --pt-hole: rgba(255,226,168,.30);
 }
 
 /* --- Header: film strip, spotlight, glowing ring --------------------- */
@@ -2608,19 +2584,6 @@
     --pt-hole: #ffd45c;
 }
 
-.patron-profile[data-theme="synthwave"] {
-    --pt-accent: #ff4fd8;
-    --pt-gold: #ffb347;
-    --pt-gold-2: #7a5cff;
-    --pt-bg-a: #1c0b30;
-    --pt-bg-b: #090417;
-    --pt-glow-1: rgba(255,79,216,.28);
-    --pt-glow-2: rgba(122,92,255,.26);
-    --pt-soft: rgba(255,79,216,.10);
-    --pt-line: rgba(255,79,216,.34);
-    --pt-hole: rgba(255,179,71,.32);
-}
-
 .patron-profile[data-theme="rain"] {
     --pt-accent: #7fb4ff;
     --pt-gold: #bcd7ff;
@@ -2798,48 +2761,6 @@
 @keyframes ptBlink {
     0%   { opacity: 1; }
     50%  { opacity: .25; }
-}
-
-/* --- Drive-In: sun + grid ----------------------------------------------- */
-
-.fx-sun {
-    inset: auto 8% 26% auto;
-    width: 230px;
-    height: 230px;
-    overflow: hidden;
-    border-radius: 50%;
-    background: linear-gradient(180deg, var(--pt-gold), var(--pt-accent));
-    box-shadow: 0 0 90px var(--pt-glow-1);
-    opacity: .9;
-    transform: translate(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -10px));
-    transition: transform .5s ease-out;
-}
-
-.fx-sun::after {
-    content: "";
-    position: absolute;
-    inset: 50% 0 0;
-    background: repeating-linear-gradient(180deg, transparent 0 9px, var(--pt-bg-a) 9px 13px);
-}
-
-.fx-sun.is-pulsing { animation: ptSunPulse .8s ease; }
-
-.fx-grid {
-    inset: auto -10% -6% -10%;
-    height: 48%;
-    background:
-        repeating-linear-gradient(90deg, var(--pt-line) 0 1px, transparent 1px 46px),
-        repeating-linear-gradient(0deg, var(--pt-line) 0 1px, transparent 1px 28px);
-    -webkit-mask-image: linear-gradient(transparent, #000 70%);
-            mask-image: linear-gradient(transparent, #000 70%);
-    transform: perspective(280px) rotateX(58deg) translateX(calc(var(--px, 0) * -26px));
-    transform-origin: 50% 100%;
-    transition: transform .5s ease-out;
-}
-
-@keyframes ptSunPulse {
-    0%, 100% { scale: 1; }
-    45%      { scale: 1.14; box-shadow: 0 0 150px var(--pt-glow-1); }
 }
 
 /* --- Midnight Rain ------------------------------------------------------ */
@@ -3205,7 +3126,6 @@
 @media (max-width: 650px) {
     .theme-preview .profile-header { flex-direction: column; text-align: center; }
     .theme-preview .profile-information { display: flex; flex-direction: column; align-items: center; }
-    .fx-sun { width: 150px; height: 150px; }
 }
 
 /* Preview polish */
@@ -3227,4 +3147,941 @@
 
 .theme-preview .genre-list {
     margin-top: 14px;
+}
+
+
+/* ========================================================================
+   TEMPLATE UPDATE
+   Removed: Technicolor, Neon Nights, Drive-In.  Sakura became Box Office.
+   Added: Snowfall, New Year's Eve, Popcorn Night, Action!, Fireflies,
+   Haunted Hall.  Colours first, then the bits of decoration each one needs.
+======================================================================== */
+
+/* --- Colours --------------------------------------------------------- */
+
+.patron-profile[data-theme="snow"] {
+    --pt-accent: #9fd4ff;
+    --pt-gold: #eaf6ff;
+    --pt-gold-2: #6aa9d8;
+    --pt-bg-a: #12203a;
+    --pt-bg-b: #060c18;
+    --pt-glow-1: rgba(159,212,255,.22);
+    --pt-glow-2: rgba(255,255,255,.10);
+    --pt-soft: rgba(159,212,255,.09);
+    --pt-line: rgba(190,225,255,.28);
+    --pt-hole: rgba(255,255,255,.30);
+}
+
+.patron-profile[data-theme="newyear"] {
+    --pt-accent: #e8c76f;
+    --pt-gold: #fff1c9;
+    --pt-gold-2: #c0c6d6;
+    --pt-bg-a: #0b1030;
+    --pt-bg-b: #05060f;
+    --pt-glow-1: rgba(232,199,111,.24);
+    --pt-glow-2: rgba(120,140,255,.20);
+    --pt-soft: rgba(232,199,111,.10);
+    --pt-line: rgba(232,199,111,.30);
+    --pt-hole: rgba(255,241,201,.34);
+}
+
+.patron-profile[data-theme="popcorn"] {
+    --pt-accent: #ffd24d;
+    --pt-gold: #fff1c1;
+    --pt-gold-2: #e4392e;
+    --pt-bg-a: #2b1710;
+    --pt-bg-b: #120a07;
+    --pt-glow-1: rgba(255,210,77,.24);
+    --pt-glow-2: rgba(228,57,46,.20);
+    --pt-soft: rgba(255,210,77,.10);
+    --pt-line: rgba(255,210,77,.30);
+    --pt-hole: rgba(255,241,193,.30);
+}
+
+.patron-profile[data-theme="clapper"] {
+    --pt-accent: #ffd23f;
+    --pt-gold: #fff7d6;
+    --pt-gold-2: #5fb7c4;
+    --pt-bg-a: #10242b;
+    --pt-bg-b: #060d10;
+    --pt-glow-1: rgba(255,210,63,.18);
+    --pt-glow-2: rgba(95,183,196,.20);
+    --pt-soft: rgba(255,210,63,.08);
+    --pt-line: rgba(255,210,63,.28);
+    --pt-hole: rgba(255,247,214,.26);
+}
+
+.patron-profile[data-theme="fireflies"] {
+    --pt-accent: #c8ff5a;
+    --pt-gold: #eaffb0;
+    --pt-gold-2: #4fbf86;
+    --pt-bg-a: #0e1f17;
+    --pt-bg-b: #040a07;
+    --pt-glow-1: rgba(200,255,90,.20);
+    --pt-glow-2: rgba(79,191,134,.18);
+    --pt-soft: rgba(200,255,90,.08);
+    --pt-line: rgba(200,255,90,.26);
+    --pt-hole: rgba(200,255,90,.30);
+}
+
+.patron-profile[data-theme="haunted"] {
+    --pt-accent: #c1272d;
+    --pt-gold: #e8d9c8;
+    --pt-gold-2: #6b7b6e;
+    --pt-bg-a: #1f0c10;
+    --pt-bg-b: #080304;
+    --pt-glow-1: rgba(193,39,45,.22);
+    --pt-glow-2: rgba(107,123,110,.16);
+    --pt-soft: rgba(193,39,45,.10);
+    --pt-line: rgba(193,39,45,.32);
+    --pt-hole: rgba(232,217,200,.22);
+}
+
+/* --- Snowfall: string lights instead of film perforations ------------ */
+
+.patron-profile[data-theme="snow"] .patron-strip {
+    height: 26px;
+    background-image:
+        radial-gradient(circle at 13px 50%, #ff5a5f 0 4px, transparent 5px),
+        radial-gradient(circle at 39px 50%, #ffd166 0 4px, transparent 5px),
+        radial-gradient(circle at 65px 50%, #6fe39b 0 4px, transparent 5px),
+        radial-gradient(circle at 91px 50%, #7fb4ff 0 4px, transparent 5px);
+    background-size: 104px 100%;
+    background-color: rgba(0,0,0,.34);
+    -webkit-mask-image: none;
+            mask-image: none;
+    animation: ptTwinkle 2.4s ease-in-out infinite alternate;
+}
+
+.patron-profile[data-theme="snow"] .patron-strip-bottom {
+    animation-delay: 1.2s;
+}
+
+.patron-profile[data-theme="snow"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.4),
+        inset 0 0 90px var(--pt-soft),
+        inset 0 -46px 60px -34px rgba(255,255,255,.14);
+}
+
+@keyframes ptTwinkle {
+    from { opacity: .5; }
+    to   { opacity: 1; }
+}
+
+/* --- New Year's Eve: the countdown ------------------------------------ */
+
+.patron-profile[data-theme="newyear"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.42),
+        0 0 50px var(--pt-glow-1),
+        inset 0 0 100px var(--pt-soft);
+}
+
+.fx-countdown span {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    padding: 6px 14px;
+    border: 1px solid var(--pt-line);
+    border-radius: 30px;
+    background: rgba(0,0,0,.38);
+    color: var(--pt-gold);
+    font: 700 11px/1 "Space Grotesk", sans-serif;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    text-shadow: 0 0 14px var(--pt-glow-1);
+    transform: translateX(-50%);
+}
+
+@media (max-width: 650px) {
+    .fx-countdown span {
+        top: 34px;
+        font-size: 9px;
+        letter-spacing: 2px;
+    }
+}
+
+/* --- Popcorn Night: a striped awning ----------------------------------- */
+
+.patron-profile[data-theme="popcorn"] .patron-strip {
+    height: 14px;
+    background-image: repeating-linear-gradient(90deg, #e4392e 0 18px, #fff4cf 18px 36px);
+    background-color: transparent;
+    opacity: .85;
+    -webkit-mask-image: none;
+            mask-image: none;
+}
+
+.patron-profile[data-theme="popcorn"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.4),
+        inset 0 0 90px var(--pt-soft),
+        inset 0 -50px 70px -40px rgba(228,57,46,.25);
+}
+
+/* --- Action!: clapperboard --------------------------------------------- */
+
+.patron-profile[data-theme="clapper"] .patron-strip {
+    height: 16px;
+    background-image: repeating-linear-gradient(135deg, #0b0b0d 0 14px, #f4f4f4 14px 28px);
+    background-color: transparent;
+    opacity: .9;
+    -webkit-mask-image: none;
+            mask-image: none;
+}
+
+.fx-clapper {
+    position: absolute;
+    top: 56%;
+    right: 56px;
+    width: 176px;
+    transform: translateY(-50%) rotate(4deg);
+    filter: drop-shadow(0 14px 22px rgba(0,0,0,.45));
+}
+
+.fx-clapper-arm,
+.fx-clapper-sticks {
+    display: block;
+    height: 22px;
+    border: 2px solid #f4f4f4;
+    background: repeating-linear-gradient(115deg, #f4f4f4 0 16px, #141418 16px 32px);
+}
+
+.fx-clapper-arm {
+    margin-bottom: 3px;
+    border-radius: 4px 4px 0 0;
+    transform-origin: 6px 100%;
+    transform: rotate(-24deg);
+}
+
+.fx-clapper-sticks {
+    border-bottom: 0;
+}
+
+.fx-clapper-body {
+    display: grid;
+    gap: 5px;
+    padding: 10px 12px 12px;
+    border: 2px solid #f4f4f4;
+    border-radius: 0 0 6px 6px;
+    background: #17171c;
+}
+
+.fx-clapper-body span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255,255,255,.14);
+    font: 600 10px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: 1.5px;
+}
+
+.fx-clapper-body em {
+    color: #9a9aa6;
+    font-style: normal;
+}
+
+.fx-clapper-body b {
+    color: var(--pt-accent);
+    font-weight: 700;
+}
+
+.fx-clapper.is-clapping .fx-clapper-arm {
+    animation: ptClap .72s ease-out;
+}
+
+.fx-clapper.is-clapping .fx-clapper-take {
+    animation: ptTake .72s ease-out;
+}
+
+@keyframes ptClap {
+    0%   { transform: rotate(-24deg); }
+    18%  { transform: rotate(0deg); }
+    26%  { transform: rotate(-4deg); }
+    34%  { transform: rotate(0deg); }
+    60%  { transform: rotate(0deg); }
+    100% { transform: rotate(-24deg); }
+}
+
+@keyframes ptTake {
+    0%, 30% { color: #fff; text-shadow: 0 0 12px var(--pt-accent); }
+    100%    { text-shadow: none; }
+}
+
+@media (max-width: 860px) {
+    .fx-clapper { display: none; }
+}
+
+/* --- Haunted Hall: dying bulbs ------------------------------------------- */
+
+.patron-profile[data-theme="haunted"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.5),
+        inset 0 0 140px rgba(0,0,0,.65),
+        inset 0 0 60px rgba(193,39,45,.12);
+}
+
+.patron-profile[data-theme="haunted"] .profile-information h1 {
+    text-shadow: 0 0 22px rgba(193,39,45,.5);
+}
+
+.patron-profile[data-theme="haunted"] .top-movie-profile-card img {
+    filter: saturate(.7) contrast(1.06);
+}
+
+.patron-profile[data-theme="haunted"] .top-movie-profile-card:hover img {
+    filter: saturate(1) contrast(1);
+}
+
+.fx-blackout {
+    background: #000;
+    opacity: 0;
+}
+
+.fx-blackout.is-flicker {
+    animation: ptDimmer .7s steps(1);
+}
+
+.fx-blackout.is-blackout {
+    animation: ptBlackout 1.1s steps(1);
+}
+
+@keyframes ptDimmer {
+    0%   { opacity: 0; }
+    10%  { opacity: .55; }
+    20%  { opacity: 0; }
+    35%  { opacity: .7; }
+    45%  { opacity: .1; }
+    60%  { opacity: 0; }
+}
+
+@keyframes ptBlackout {
+    0%   { opacity: 0; }
+    8%   { opacity: .96; }
+    18%  { opacity: .15; }
+    28%  { opacity: .96; }
+    38%  { opacity: .35; }
+    55%  { opacity: .96; }
+    82%  { opacity: .96; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fx-clapper-arm,
+    .fx-blackout {
+        animation: none !important;
+    }
+}
+
+
+/* ========================================================================
+   CINEMATIC TEMPLATES
+   Projection Booth, Curtain Call, Prism, Midnight City, End Credits,
+   Viewfinder, Anamorphic.  Colours first, then the layers each one draws.
+======================================================================== */
+
+/* --- Colours --------------------------------------------------------- */
+
+.patron-profile[data-theme="projector"] {
+    --pt-accent: #ffd9a0;
+    --pt-gold: #fff3dc;
+    --pt-gold-2: #8fb4ff;
+    --pt-bg-a: #15161c;
+    --pt-bg-b: #07080b;
+    --pt-glow-1: rgba(255,217,160,.18);
+    --pt-glow-2: rgba(143,180,255,.14);
+    --pt-soft: rgba(255,217,160,.07);
+    --pt-line: rgba(255,217,160,.24);
+    --pt-hole: rgba(255,243,220,.22);
+}
+
+.patron-profile[data-theme="curtain"] {
+    --pt-accent: #e0b765;
+    --pt-gold: #f6dfa5;
+    --pt-gold-2: #a3202f;
+    --pt-bg-a: #240a10;
+    --pt-bg-b: #090305;
+    --pt-glow-1: rgba(224,183,101,.20);
+    --pt-glow-2: rgba(163,32,47,.30);
+    --pt-soft: rgba(163,32,47,.12);
+    --pt-line: rgba(224,183,101,.32);
+    --pt-hole: rgba(246,223,165,.28);
+}
+
+.patron-profile[data-theme="prism"] {
+    --pt-accent: #8ab4ff;
+    --pt-gold: #f0e6ff;
+    --pt-gold-2: #ff9ad5;
+    --pt-bg-a: #141629;
+    --pt-bg-b: #07080f;
+    --pt-glow-1: rgba(138,180,255,.24);
+    --pt-glow-2: rgba(255,154,213,.20);
+    --pt-soft: rgba(138,180,255,.09);
+    --pt-line: rgba(200,210,255,.28);
+    --pt-hole: rgba(240,230,255,.26);
+}
+
+.patron-profile[data-theme="skyline"] {
+    --pt-accent: #f0b866;
+    --pt-gold: #ffe3b0;
+    --pt-gold-2: #6f86b8;
+    --pt-bg-a: #121827;
+    --pt-bg-b: #05070d;
+    --pt-glow-1: rgba(240,184,102,.16);
+    --pt-glow-2: rgba(111,134,184,.20);
+    --pt-soft: rgba(111,134,184,.10);
+    --pt-line: rgba(240,184,102,.24);
+    --pt-hole: rgba(255,227,176,.26);
+}
+
+.patron-profile[data-theme="credits"] {
+    --pt-accent: #e8dcc0;
+    --pt-gold: #fff6df;
+    --pt-gold-2: #b99a5b;
+    --pt-bg-a: #101012;
+    --pt-bg-b: #030304;
+    --pt-glow-1: rgba(232,220,192,.10);
+    --pt-glow-2: rgba(185,154,91,.14);
+    --pt-soft: rgba(232,220,192,.06);
+    --pt-line: rgba(232,220,192,.20);
+    --pt-hole: rgba(232,220,192,.20);
+}
+
+.patron-profile[data-theme="viewfinder"] {
+    --pt-accent: #ff5d5d;
+    --pt-gold: #f1f1f1;
+    --pt-gold-2: #7dd3c0;
+    --pt-bg-a: #15171b;
+    --pt-bg-b: #060708;
+    --pt-glow-1: rgba(255,93,93,.12);
+    --pt-glow-2: rgba(125,211,192,.12);
+    --pt-soft: rgba(255,255,255,.05);
+    --pt-line: rgba(255,255,255,.18);
+    --pt-hole: rgba(255,255,255,.16);
+}
+
+.patron-profile[data-theme="anamorphic"] {
+    --pt-accent: #5ab4ff;
+    --pt-gold: #ffd9a8;
+    --pt-gold-2: #2fd0c0;
+    --pt-bg-a: #0a1220;
+    --pt-bg-b: #03060b;
+    --pt-glow-1: rgba(90,180,255,.20);
+    --pt-glow-2: rgba(255,217,168,.12);
+    --pt-soft: rgba(90,180,255,.08);
+    --pt-line: rgba(90,180,255,.26);
+    --pt-hole: rgba(255,217,168,.22);
+}
+
+/* --- Projection Booth ----------------------------------------------------- */
+
+.fx-projector,
+.fx-flare {
+    mix-blend-mode: screen;
+}
+
+.fx-gate {
+    background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0,0,0,.6) 100%);
+    animation: ptGate 1.3s linear infinite;
+}
+
+@keyframes ptGate {
+    0%   { opacity: 1; }
+    20%  { opacity: .92; }
+    40%  { opacity: 1; }
+    55%  { opacity: .96; }
+    75%  { opacity: .9; }
+    100% { opacity: 1; }
+}
+
+/* --- Curtain Call ------------------------------------------------------------ */
+
+.patron-profile[data-theme="curtain"] .patron-strip {
+    opacity: .55;
+}
+
+.fx-stage {
+    --lift: 1;
+    opacity: var(--lift);
+    background:
+        radial-gradient(ellipse 38% 95% at 50% 0%, rgba(255,214,150,.26), transparent 72%),
+        radial-gradient(ellipse 60% 16% at 50% 100%, rgba(255,214,150,.14), transparent 70%);
+}
+
+.fx-curtains {
+    --cw: 46px;
+    --closed: 0;
+}
+
+.fx-curtain {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--cw);
+    overflow: hidden;
+    background:
+        linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.5) 100%),
+        repeating-linear-gradient(90deg, rgba(0,0,0,.6) 0, rgba(255,120,130,.2) 10px, rgba(0,0,0,0) 20px, rgba(0,0,0,.5) 34px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0, rgba(255,255,255,0) 41px, rgba(255,255,255,.05) 82px),
+        linear-gradient(90deg, #5a0e1c, #86182b 45%, #5a0e1c);
+}
+
+.fx-curtain::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, #e0b765 0 2px, transparent 2px 5px);
+    opacity: .85;
+}
+
+.fx-curtain-l {
+    left: 0;
+    box-shadow: inset -22px 0 26px -10px rgba(0,0,0,.55), 6px 0 24px rgba(0,0,0,.4);
+}
+
+.fx-curtain-r {
+    right: 0;
+    background-position: right top;
+    box-shadow: inset 22px 0 26px -10px rgba(0,0,0,.55), -6px 0 24px rgba(0,0,0,.4);
+}
+
+.fx-valance {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 62px;
+    border-top: 8px solid transparent;
+    background:
+        radial-gradient(ellipse 18px 40px at 50% 0, rgba(255,160,170,.28), transparent 70%) 0 0 / 80px 62px repeat-x,
+        radial-gradient(ellipse 40px 54px at 50% 0, #7d1527 0 96%, transparent 100%) 0 0 / 80px 62px repeat-x;
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,.45));
+}
+
+.fx-valance::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    right: 0;
+    left: 0;
+    height: 9px;
+    background: linear-gradient(180deg, #f6dfa5, #b88b3a 60%, #8a621d);
+    box-shadow: 0 2px 6px rgba(0,0,0,.5);
+}
+
+.fx-curtain-mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: #f6dfa5;
+    font: 400 clamp(22px, 4vw, 40px)/1 "DM Serif Display", serif;
+    letter-spacing: .45em;
+    text-shadow: 0 0 24px rgba(246,223,165,.5);
+    opacity: calc((var(--closed) - .85) * 6.6);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+}
+
+/* --- Prism ------------------------------------------------------------------------ */
+
+@property --prism-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+.patron-profile[data-theme="prism"] .patron-strip {
+    display: none;
+}
+
+.patron-profile[data-theme="prism"] .profile-header {
+    border-color: rgba(255,255,255,.18);
+}
+
+.fx-prism-mesh {
+    opacity: .55;
+    background:
+        conic-gradient(from var(--prism-angle) at calc(68% + var(--px, 0) * 8%) calc(112% + var(--py, 0) * 6%),
+            #5b8cff, #b86bff, #ff7ac8, #ffb36b, #6bffd2, #5b8cff);
+    -webkit-mask-image: radial-gradient(ellipse 90% 85% at 68% 100%, #000, transparent 75%);
+            mask-image: radial-gradient(ellipse 90% 85% at 68% 100%, #000, transparent 75%);
+    filter: blur(34px) saturate(1.2);
+    animation: ptPrismSpin 38s linear infinite;
+}
+
+@keyframes ptPrismSpin {
+    to { --prism-angle: 360deg; }
+}
+
+.fx-orb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    will-change: transform;
+    -webkit-backdrop-filter: blur(9px) saturate(1.7) brightness(1.12);
+            backdrop-filter: blur(9px) saturate(1.7) brightness(1.12);
+    background:
+        radial-gradient(circle at 30% 24%, rgba(255,255,255,.65) 0 5%, rgba(255,255,255,0) 20%),
+        radial-gradient(circle at 72% 82%, rgba(255,255,255,.2), rgba(255,255,255,0) 42%),
+        linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.03));
+    box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.26),
+        inset 0 -14px 30px rgba(255,255,255,.1),
+        inset 0 16px 30px rgba(255,255,255,.12),
+        0 22px 50px rgba(0,0,0,.38);
+}
+
+.fx-sheen {
+    background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.08) 50%, transparent 62%);
+    background-size: 260% 100%;
+    background-position: calc(50% + var(--px, 0) * 42%) 0;
+    mix-blend-mode: soft-light;
+}
+
+.fx-ripples {
+    overflow: hidden;
+}
+
+.fx-ripple {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 1.5px solid rgba(255,255,255,.55);
+    border-radius: 50%;
+    box-shadow: 0 0 22px rgba(138,180,255,.4);
+    animation: ptRipple 1s cubic-bezier(.2,.7,.2,1) forwards;
+}
+
+@keyframes ptRipple {
+    from { opacity: .9; transform: scale(1); }
+    to   { opacity: 0; transform: scale(26); }
+}
+
+/* --- End Credits ------------------------------------------------------------------- */
+
+.fx-credits {
+    inset: 0 44px 0 auto;
+    width: 34%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+            mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+}
+
+.fx-credits-roll {
+    position: absolute;
+    right: 0;
+    left: 0;
+    top: 0;
+    text-align: center;
+    will-change: transform;
+}
+
+.fx-credit {
+    margin-bottom: 34px;
+}
+
+.fx-credit small {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--pt-gold-2);
+    font: 600 10px/1.2 "Space Grotesk", sans-serif;
+    letter-spacing: 4px;
+}
+
+.fx-credit span {
+    display: block;
+    color: var(--pt-gold);
+    font: 400 21px/1.35 "DM Serif Display", serif;
+    letter-spacing: .5px;
+    opacity: .82;
+}
+
+.fx-credits-end {
+    margin: 60px 0 160px;
+    color: var(--pt-accent);
+    font: 400 34px/1 "DM Serif Display", serif;
+    letter-spacing: 10px;
+}
+
+.fx-credits.is-paused .fx-credit span {
+    opacity: 1;
+}
+
+@media (max-width: 860px) {
+    .fx-credits { display: none; }
+}
+
+/* --- Viewfinder --------------------------------------------------------------------- */
+
+.patron-profile[data-theme="viewfinder"] .patron-strip {
+    opacity: .35;
+}
+
+.fx-vf {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.fx-vf-corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 0 solid rgba(255,255,255,.62);
+}
+
+.fx-vf-tl { top: 36px; left: 22px; border-top-width: 2px; border-left-width: 2px; }
+.fx-vf-tr { top: 36px; right: 22px; border-top-width: 2px; border-right-width: 2px; }
+.fx-vf-bl { bottom: 36px; left: 22px; border-bottom-width: 2px; border-left-width: 2px; }
+.fx-vf-br { bottom: 36px; right: 22px; border-bottom-width: 2px; border-right-width: 2px; }
+
+.fx-vf-grid {
+    position: absolute;
+    inset: 36px 22px;
+    background:
+        linear-gradient(90deg, transparent calc(33.333% - .5px), rgba(255,255,255,.08) calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px) calc(66.666% - .5px), rgba(255,255,255,.08) calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
+        linear-gradient(0deg, transparent calc(33.333% - .5px), rgba(255,255,255,.08) calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px) calc(66.666% - .5px), rgba(255,255,255,.08) calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px));
+}
+
+.fx-vf-rec {
+    position: absolute;
+    top: 44px;
+    left: 40px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #f1f1f1;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.fx-vf-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff3b3b;
+    box-shadow: 0 0 10px #ff3b3b;
+    animation: ptRec 1.2s steps(1) infinite;
+}
+
+@keyframes ptRec {
+    50% { opacity: .15; }
+}
+
+.fx-vf-tc {
+    margin-left: 6px;
+    color: rgba(255,255,255,.75);
+    font-weight: 500;
+}
+
+.fx-vf-read {
+    position: absolute;
+    bottom: 44px;
+    left: 40px;
+    display: flex;
+    gap: 16px;
+    color: rgba(255,255,255,.6);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.fx-vf-read b {
+    color: #f1f1f1;
+    font-weight: 700;
+}
+
+.fx-vf-meters {
+    position: absolute;
+    top: 50%;
+    right: 40px;
+    display: flex;
+    gap: 5px;
+    transform: translateY(-50%);
+}
+
+.fx-vf-meter {
+    display: block;
+    width: 4px;
+    height: 84px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(255,255,255,.1);
+}
+
+.fx-vf-meter i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(0deg, #6fe39b 0 60%, #ffd23f 60% 85%, #ff5d5d 85%);
+    transform: scaleY(.3);
+    transform-origin: bottom;
+}
+
+.fx-vf-focus {
+    --vf: #f1f1f1;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 72px;
+    height: 72px;
+    will-change: transform;
+    background:
+        linear-gradient(var(--vf), var(--vf)) 0 0 / 16px 2px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 0 0 / 2px 16px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 100% 0 / 16px 2px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 100% 0 / 2px 16px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 0 100% / 16px 2px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 0 100% / 2px 16px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 100% 100% / 16px 2px no-repeat,
+        linear-gradient(var(--vf), var(--vf)) 100% 100% / 2px 16px no-repeat;
+}
+
+.fx-vf-focus::before,
+.fx-vf-focus::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    background: var(--vf);
+    transform: translate(-50%, -50%);
+}
+
+.fx-vf-focus::before { width: 10px; height: 1px; }
+.fx-vf-focus::after  { width: 1px; height: 10px; }
+
+.fx-vf-focus em {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    color: var(--vf);
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 2px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.fx-vf-focus.is-hunting {
+    --vf: rgba(255,255,255,.55);
+    scale: 1.12;
+}
+
+.fx-vf-focus.is-locked {
+    --vf: #7dd3c0;
+    filter: drop-shadow(0 0 8px rgba(125,211,192,.6));
+}
+
+/* --- Anamorphic ---------------------------------------------------------------------- */
+
+.patron-profile[data-theme="anamorphic"] .patron-strip {
+    height: 30px;
+    background: #000;
+    -webkit-mask-image: none;
+            mask-image: none;
+}
+
+.patron-profile[data-theme="anamorphic"] .patron-strip-top    { border-bottom: 1px solid rgba(90,180,255,.2); }
+.patron-profile[data-theme="anamorphic"] .patron-strip-bottom { border-top: 1px solid rgba(90,180,255,.2); }
+
+.fx-grade {
+    background: linear-gradient(180deg, rgba(47,208,192,.22), rgba(255,170,90,.16));
+    mix-blend-mode: soft-light;
+}
+
+
+/* ========================================================================
+   NATURE TEMPLATES
+   Night Garden, Abyss, Golden Hour.  The scenes themselves are drawn on
+   canvas by profile_fx.js; this is colour and a little framing.
+======================================================================== */
+
+.patron-profile[data-theme="garden"] {
+    --pt-accent: #ff8fc7;
+    --pt-gold: #ffe6a8;
+    --pt-gold-2: #6fe0c2;
+    --pt-bg-a: #0c1a1f;
+    --pt-bg-b: #040a0d;
+    --pt-glow-1: rgba(255,143,199,.20);
+    --pt-glow-2: rgba(111,224,194,.14);
+    --pt-soft: rgba(255,143,199,.08);
+    --pt-line: rgba(255,143,199,.26);
+    --pt-hole: rgba(255,230,168,.24);
+}
+
+.patron-profile[data-theme="abyss"] {
+    --pt-accent: #4de2ff;
+    --pt-gold: #c9f6ff;
+    --pt-gold-2: #c06bff;
+    --pt-bg-a: #06152b;
+    --pt-bg-b: #020812;
+    --pt-glow-1: rgba(77,226,255,.20);
+    --pt-glow-2: rgba(192,107,255,.18);
+    --pt-soft: rgba(77,226,255,.08);
+    --pt-line: rgba(77,226,255,.26);
+    --pt-hole: rgba(201,246,255,.22);
+}
+
+.patron-profile[data-theme="alpine"] {
+    --pt-accent: #ffb26b;
+    --pt-gold: #ffe2c2;
+    --pt-gold-2: #7aa7d6;
+    --pt-bg-a: #1a2236;
+    --pt-bg-b: #070b14;
+    --pt-glow-1: rgba(255,178,107,.20);
+    --pt-glow-2: rgba(122,167,214,.18);
+    --pt-soft: rgba(255,178,107,.08);
+    --pt-line: rgba(255,178,107,.26);
+    --pt-hole: rgba(255,226,194,.24);
+}
+
+/* The scenes run edge to edge, so the film perforations step aside. */
+.patron-profile[data-theme="garden"] .patron-strip,
+.patron-profile[data-theme="abyss"] .patron-strip,
+.patron-profile[data-theme="alpine"] .patron-strip {
+    display: none;
+}
+
+.patron-profile[data-theme="garden"] .profile-header,
+.patron-profile[data-theme="abyss"] .profile-header,
+.patron-profile[data-theme="alpine"] .profile-header {
+    border-color: var(--pt-line);
+}
+
+.patron-profile[data-theme="abyss"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.5),
+        inset 0 0 110px rgba(0,8,30,.7),
+        0 0 46px rgba(77,226,255,.07);
+}
+
+.patron-profile[data-theme="garden"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.45),
+        inset 0 0 100px rgba(0,10,12,.6),
+        0 0 46px rgba(255,143,199,.07);
+}
+
+/* Golden Hour: keep the left side calm so the profile text always reads well. */
+.fx-alpine-shade {
+    background: linear-gradient(90deg, rgba(4,6,12,.68), rgba(4,6,12,.3) 40%, transparent 66%);
+}
+
+.patron-profile[data-theme="alpine"] .profile-header {
+    box-shadow:
+        0 25px 70px rgba(0,0,0,.45),
+        0 0 46px rgba(255,178,107,.08);
+}
+
+.patron-profile[data-theme="garden"] .patron-spotlight,
+.patron-profile[data-theme="abyss"] .patron-spotlight,
+.patron-profile[data-theme="alpine"] .patron-spotlight {
+    display: none;
 }
