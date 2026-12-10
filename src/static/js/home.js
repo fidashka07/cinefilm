@@ -161,7 +161,9 @@ function renderMovies(movies, container, append = false) {
         const isComingSoon =
         movie.release_date &&
         new Date(`${movie.release_date}T00:00:00`) > new Date();
-        const rating = Number(movie.vote_average || 0).toFixed(1);
+        const rating = Number(movie.vote_average)
+            ? Number(movie.vote_average).toFixed(1)
+            : "—";
 
         return `
             <article
@@ -1470,9 +1472,9 @@ async function loadMoodMovies(mood, page = 1) {
                 ? movie.release_date.substring(0, 4)
                 : "N/A";
 
-            const rating = Number(
-                movie.vote_average || 0
-            ).toFixed(1);
+            const rating = Number(movie.vote_average)
+                ? Number(movie.vote_average).toFixed(1)
+                : "—";
             const isComingSoon =
             movie.release_date &&
             new Date(`${movie.release_date}T00:00:00`) > new Date();

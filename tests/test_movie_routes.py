@@ -6,6 +6,7 @@ import pytest
 
 from src.extensions import db
 from src.models import Genre, Movie, NotInterestedMovie, Notification, Rating, User, WatchlistEntry
+from src.services.random_movie import RandomPick
 from src.services.tmdb_client import TMDBError
 from datetime import date, timedelta
 import unittest.mock
@@ -647,3 +648,22 @@ def test_movie_collections_hide_not_interested_movies(client, app, monkeypatch):
     response = client.get("/movies/popular")
     assert response.status_code == 200
     assert [item["tmdb_id"] for item in response.get_json()["movies"]] == [551]
+
+
+def test_random_skips_not_interested_movies(client, app, monkeypatch):
+    user_id = login_for_you_test_user(client, app)
+    with app.app_context():
+        db.session.add(NotInterestedMovie(user_id=user_id, tmdb_id=550))
+        db.session.commit()
+
+    seen = {}
+
+    class FakeService:
+        def pick(self, genre_id, excluded):
+            seen["excluded"] = set(excluded)
+            return RandomPick(movie={"tmdb_id": 13}, reel=[])
+
+    monkeypatch.setattr("src.routes.discover.get_random_service", FakeService)
+
+    assert client.get("/random/pick").status_code == 200
+    assert 550 in seen["excluded"]

@@ -238,7 +238,8 @@
     {% if profile.top_movies %}
         <div class="top-movie-profile-grid">
             {% for movie in profile.top_movies %}
-                <div class="top-movie-profile-card">
+                <div class="top-movie-profile-card"
+                    {% if movie is mapping and movie.tmdb_id %}data-open-movie data-movie-id="{{ movie.tmdb_id }}" tabindex="0" role="button"{% endif %}>
                     {% if movie is mapping %}
                         {% if movie.poster_path %}
                             <img

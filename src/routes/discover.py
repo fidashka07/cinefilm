@@ -9,7 +9,7 @@ from flask_login import current_user
 from sqlalchemy import select
 
 from src.extensions import db, limiter
-from src.models import DiaryEntry, Movie, Rating, WatchlistEntry
+from src.models import DiaryEntry, Movie, NotInterestedMovie, Rating, WatchlistEntry
 from src.services.random_movie import NoMovieFound, RandomMovieService
 from src.services.tmdb_client import TMDBClient, TMDBError
 
@@ -133,6 +133,13 @@ def pick_random_movie():
         genre_id = int(genre)
 
     excluded = _parse_id_list(request.args.get("exclude", ""))
+
+    if current_user.is_authenticated:
+        excluded |= set(db.session.scalars(
+            select(NotInterestedMovie.tmdb_id).where(
+                NotInterestedMovie.user_id == current_user.id
+            )
+        ))
 
     if current_user.is_authenticated and request.args.get("skip_mine") == "1":
         excluded |= _movies_user_already_knows(current_user.id)
