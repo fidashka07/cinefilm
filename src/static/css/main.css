@@ -2622,10 +2622,11 @@ footer {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 10px;
     width: auto;
     min-width: 104px;
-    margin-top: 8px;
+    margin-top: 10px;
+    margin-left: 20px;
     padding: 5px 11px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 5px; /* matches the crisp shape of + Watchlist */
@@ -2680,6 +2681,7 @@ footer {
 
 /* Watchlist: secondary button instead of a white block */
 .movie-card .watchlist-btn {
+    margin-top: 10px;
     border: 1px solid rgba(255, 255, 255, .2);
     background: transparent;
     color: var(--text);
@@ -2688,4 +2690,48 @@ footer {
 .movie-card .watchlist-btn:hover:not(:disabled) {
     border-color: var(--accent);
     color: var(--accent);
+}
+/* ========================================
+   "Not interested": quiet secondary action
+   Add at the END of src/static/css/main.css
+   ======================================== */
+.movie-card .movie-info button:not(.watchlist-btn) {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 10px 0 0 !important;
+    margin-left: 20px !important;
+    padding: 4px 2px !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #9a949f !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    letter-spacing: .2px !important;
+    text-transform: none !important;
+    cursor: pointer;
+    transition: color .2s ease;
+}
+
+.movie-card .movie-info button:not(.watchlist-btn):hover {
+    color: #e58a9f !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.movie-card .movie-info button:not(.watchlist-btn):focus-visible {
+    outline: 2px solid #f4c18d;
+    outline-offset: 2px;
+}
+
+/* touch screens: keep the small text, but give it a comfortable tap area */
+@media (hover: none) {
+    .movie-card .movie-info button:not(.watchlist-btn) {
+        padding: 10px 4px !important;
+    }
 }
