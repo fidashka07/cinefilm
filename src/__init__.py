@@ -60,3 +60,5 @@ def create_app(config_class=Config):
     def greet(name):
         """Returns a personalized greeting. Updated for PW7 deployment test."""
         return f"Hello, {name}!"
+
+    return app
