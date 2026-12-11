@@ -55,9 +55,10 @@ def create_app(config_class=Config):
     def index():
         return render_template("index.html")
 
+
     @app.route("/greet/<name>")
     def greet(name):
-        """Returns a personalized greeting."""
+        """Returns a personalized greeting. Updated for PW7 deployment test."""
         return f"Hello, {name}!"
 
     return app
