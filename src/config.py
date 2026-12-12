@@ -21,6 +21,9 @@ class Config:
     MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER")
     MAIL_DEFAULT_NAME = os.getenv("MAIL_DEFAULT_NAME", "CINEFILM")
 
+    # "brevo" (default) or "console" to log emails in development.
+    EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "brevo")
+
     # Public address used for links inside emails.
     SITE_URL = os.getenv(
         "SITE_URL",
@@ -47,6 +50,9 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     GIPHY_API_KEY = os.getenv("GIPHY_API_KEY")
+
+    # "cloudinary" (default) or "local" for development.
+    STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "cloudinary")
 
     # TMDB API Read Access Token (v4)
     TMDB_READ_ACCESS_TOKEN = (
