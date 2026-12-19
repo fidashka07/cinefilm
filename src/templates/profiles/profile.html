@@ -245,7 +245,6 @@
                         role="button"
                         tabindex="0"
                     {% endif %}>
-                    {% if movie is mapping and movie.tmdb_id %}<span class="top-movie-hint" aria-hidden="true">DETAILS</span>{% endif %}
                     {% if movie is mapping %}
                         {% if movie.poster_path %}
                             <img

@@ -5,9 +5,10 @@ from calendar import month_name
 from sqlalchemy import select
 
 from src.extensions import db
-from src.models import DiaryEntry, Rating
+from src.models import Comment, DiaryEntry, Rating
 
 FILMS_PER_PAGE = 48
+COMMENTS_PER_PAGE = 20
 
 FILM_SORTS = {
     "recent": "Recently added",
@@ -176,4 +177,72 @@ def get_user_diary(user, year=None):
         "total": len(entries),
         "rewatches": sum(1 for entry in entries if entry.is_rewatch),
         "scores": scores,
+    }
+
+
+def get_user_comments(user, page=1):
+    """Comments (and replies) a member wrote on films, newest first.
+
+    Deleted comments are never listed. Each item also carries the
+    member's own rating for that film, so the page reads like a diary.
+    """
+    base = (
+        Comment.user_id == user.id,
+        Comment.deleted_at.is_(None),
+    )
+
+    total = db.session.scalar(
+        select(db.func.count(Comment.id)).where(*base)
+    ) or 0
+
+    pages = max(1, -(-total // COMMENTS_PER_PAGE))
+    page = min(max(page, 1), pages)
+
+    comments = db.session.scalars(
+        select(Comment)
+        .where(*base)
+        .order_by(Comment.created_at.desc(), Comment.id.desc())
+        .limit(COMMENTS_PER_PAGE)
+        .offset((page - 1) * COMMENTS_PER_PAGE)
+    ).all()
+
+    movie_ids = {comment.movie_id for comment in comments}
+
+    scores = {}
+
+    if movie_ids:
+        scores = {
+            rating.movie_id: rating.score
+            for rating in db.session.scalars(
+                select(Rating).where(
+                    Rating.user_id == user.id,
+                    Rating.movie_id.in_(movie_ids),
+                )
+            ).all()
+        }
+
+    items = [
+        {
+            "comment": comment,
+            "movie": comment.movie,
+            "score": scores.get(comment.movie_id),
+            "likes": len(comment.likes),
+            "replies": sum(
+                1 for reply in comment.replies if not reply.is_deleted
+            ),
+            "reply_to": (
+                comment.parent.user
+                if comment.parent is not None
+                and not comment.parent.is_deleted
+                else None
+            ),
+        }
+        for comment in comments
+    ]
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "pages": pages,
     }

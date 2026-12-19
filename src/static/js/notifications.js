@@ -133,5 +133,52 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    // Mute / unmute all new notifications.
+    const muteToggle = document.getElementById("mute-toggle");
+
+    function applyMuteState(muted) {
+        const note = document.getElementById("mute-note");
+
+        muteToggle.setAttribute("aria-pressed", String(muted));
+        muteToggle.classList.toggle("is-muted", muted);
+        muteToggle.querySelector(".mute-icon").textContent = muted ? "🔕" : "🔔";
+        muteToggle.querySelector(".mute-label").textContent =
+            muted ? "Notifications muted" : "Mute notifications";
+
+        if (note) note.hidden = !muted;
+    }
+
+    if (muteToggle) {
+        muteToggle.addEventListener("click", async () => {
+            const muted = muteToggle.getAttribute("aria-pressed") !== "true";
+
+            muteToggle.disabled = true;
+
+            try {
+                const response = await fetch("/notifications/mute", {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": getCSRFToken(),
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ muted })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Request failed.");
+                }
+
+                applyMuteState(data.muted);
+                updateUnreadCount();
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                muteToggle.disabled = false;
+            }
+        });
+    }
+
     updateUnreadCount();
 });
