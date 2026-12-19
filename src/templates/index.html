@@ -4,6 +4,20 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hero_slider.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/mood_recommendations.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/for_you.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/movie-share.css') }}">
+<div class="movie-share-modal" id="movie-share-modal" hidden aria-hidden="true">
+    <div class="movie-share-backdrop" data-share-close></div>
+    <section class="movie-share-dialog" role="dialog" aria-modal="true" aria-labelledby="movie-share-title">
+        <button type="button" class="movie-share-close" data-share-close aria-label="Close">×</button>
+        <span class="eyebrow">SEND A FILM</span>
+        <h2 id="movie-share-title">Share this movie</h2>
+        <p id="movie-share-caption">Choose people you follow.</p>
+        <div class="movie-share-people" id="movie-share-people"><p>Loading people…</p></div>
+        <p class="movie-share-status" id="movie-share-status" aria-live="polite"></p>
+        <button type="button" class="primary-btn" id="movie-share-submit" disabled>Send movie ↗</button>
+    </section>
+</div>
+
 {% endblock %}
 
 {% block content %}
@@ -110,13 +124,15 @@
         <h2>Find your next <span>favorite.</span></h2>
     </div>
 
-    <div class="search-box">
-        <span>⌕</span>
-        <input
-            type="text"
-            id="movie-search"
-            placeholder="Search movies across all collections..."
-        >
+    <div class="search-tools">
+        <div class="search-type-switch" role="group" aria-label="Search category">
+            <button type="button" class="search-type-btn is-active" data-search-type="movies" aria-pressed="true">Movies</button>
+            <button type="button" class="search-type-btn" data-search-type="people" aria-pressed="false">Actors</button>
+        </div>
+        <div class="search-box">
+            <span>⌕</span>
+            <input type="text" id="movie-search" placeholder="Search movies across all collections..." autocomplete="off">
+        </div>
     </div>
 </section>
 
@@ -133,6 +149,7 @@
     <div class="reel-shell">
         <div class="film-track" id="search-results"></div>
     </div>
+    <div class="actor-results-grid" id="actor-search-results" hidden></div>
 
     <div class="search-load-more-wrapper">
         <button id="search-load-more" type="button" hidden>
@@ -354,4 +371,7 @@
     </a>
 </section>
 
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/movie_share.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.name }} — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/person.css', v='20261219-actor') }}">
+{% endblock %}
+
+{% block content %}
+{% set bio = (person.biography or "").strip() %}
+
+<section class="pf-page">
+
+    <!-- ============ HERO ============ -->
+    <div class="pf-hero">
+        {% if backdrop %}
+            <div class="pf-hero-bg" style="background-image:url('https://image.tmdb.org/t/p/w1280{{ backdrop }}')"></div>
+        {% endif %}
+        <div class="pf-hero-shade"></div>
+        <div class="pf-hero-grain"></div>
+
+        <div class="pf-hero-inner">
+            <figure class="pf-portrait">
+                <span class="pf-portrait-holes pf-portrait-holes-l" aria-hidden="true"></span>
+                <span class="pf-portrait-holes pf-portrait-holes-r" aria-hidden="true"></span>
+                {% if person.profile_path %}
+                    <img src="https://image.tmdb.org/t/p/w500{{ person.profile_path }}" alt="{{ person.name }}">
+                {% else %}
+                    <div class="pf-portrait-empty">{{ person.name[:1] }}</div>
+                {% endif %}
+            </figure>
+
+            <div class="pf-headline">
+                <span class="pf-eyebrow">CINEFILM PEOPLE <i>/</i> {{ person.known_for_department or "Acting" }}</span>
+                <h1 class="pf-name">{{ person.name }}</h1>
+
+                <p class="pf-lifeline">
+                    {% if stats.born %}
+                        <span>{{ stats.born }}{% if stats.died %} — {{ stats.died }}{% endif %}</span>
+                        {% if stats.age is not none %}
+                            <b>{{ 'Died aged' if stats.died else 'Age' }} {{ stats.age }}</b>
+                        {% endif %}
+                    {% endif %}
+                    {% if person.place_of_birth %}<span class="pf-place">{{ person.place_of_birth }}</span>{% endif %}
+                </p>
+
+                <dl class="pf-stats">
+                    <div>
+                        <dt>Films</dt>
+                        <dd>{{ stats.film_count }}</dd>
+                    </div>
+                    {% if stats.first_year %}
+                    <div>
+                        <dt>Career</dt>
+                        <dd>{{ stats.first_year }}{% if stats.last_year != stats.first_year %}<small>–</small>{{ stats.last_year }}{% endif %}</dd>
+                    </div>
+                    {% endif %}
+                    {% if stats.average_rating %}
+                    <div>
+                        <dt>Avg. film rating</dt>
+                        <dd><span class="pf-star">★</span> {{ stats.average_rating }}</dd>
+                    </div>
+                    {% endif %}
+                    {% if current_user.is_authenticated and stats.film_count %}
+                    <div class="pf-stat-seen">
+                        <dt>You've seen</dt>
+                        <dd>{{ stats.seen_count }}<small> / {{ stats.film_count }}</small></dd>
+                        <span class="pf-seen-bar"><i style="width: {{ (stats.seen_count / stats.film_count * 100)|round|int }}%"></i></span>
+                    </div>
+                    {% endif %}
+                </dl>
+
+                <div class="pf-actions">
+                    {% if bio %}<a href="#biography" class="pf-btn pf-btn-primary">Biography</a>{% endif %}
+                    <a href="#filmography" class="pf-btn">Filmography</a>
+                    {% if person.imdb_id %}
+                        <a href="https://www.imdb.com/name/{{ person.imdb_id }}/" class="pf-btn pf-btn-ghost" target="_blank" rel="noopener noreferrer">IMDb ↗</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ KNOWN FOR ============ -->
+    {% if known_for %}
+    <section class="pf-section pf-known">
+        <div class="pf-section-head">
+            <span class="pf-eyebrow">THE ESSENTIALS</span>
+            <h2>Known for</h2>
+        </div>
+
+        <div class="pf-known-row">
+            {% for movie in known_for %}
+                <article class="pf-known-card" data-open-movie data-movie-id="{{ movie.id }}" tabindex="0" role="button"
+                         aria-label="{{ movie.title or movie.name }}">
+                    <span class="pf-known-rank" aria-hidden="true">{{ loop.index }}</span>
+                    <div class="pf-known-poster">
+                        <img src="https://image.tmdb.org/t/p/w342{{ movie.poster_path }}" alt="" loading="lazy">
+                        {% if film_status.get(movie.id, {}).get('seen') %}<span class="pf-seen-dot" title="You've seen this">✓</span>{% endif %}
+                    </div>
+                    <div class="pf-known-meta">
+                        <h3>{{ movie.title or movie.name }}</h3>
+                        <p>
+                            {{ (movie.release_date or "")[:4] or "—" }}
+                            {% if movie.character %}<span> · as {{ movie.character }}</span>{% endif %}
+                        </p>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- ============ BIOGRAPHY ============ -->
+    {% if bio or person.also_known_as %}
+    <section class="pf-section pf-bio" id="biography">
+        <div class="pf-section-head">
+            <span class="pf-eyebrow">THE STORY</span>
+            <h2>Biography</h2>
+        </div>
+
+        <div class="pf-bio-grid">
+            <div class="pf-bio-text">
+                {% if bio %}
+                    <div class="pf-bio-body is-clamped" id="pf-bio-body">
+                        {% for paragraph in bio.split("\n") if paragraph.strip() %}
+                            <p>{{ paragraph.strip() }}</p>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="pf-readmore" id="pf-bio-toggle" hidden aria-expanded="false">Read more</button>
+                {% else %}
+                    <p class="pf-muted">We don't have a biography for {{ person.name }} yet.</p>
+                {% endif %}
+            </div>
+
+            <aside class="pf-facts">
+                <h3>Personal info</h3>
+                <dl>
+                    <dt>Known for</dt>
+                    <dd>{{ person.known_for_department or "Acting" }}</dd>
+
+                    {% if stats.born %}
+                        <dt>Born</dt>
+                        <dd>{{ stats.born }}{% if stats.age is not none and not stats.died %} <em>({{ stats.age }} years old)</em>{% endif %}</dd>
+                    {% endif %}
+
+                    {% if stats.died %}
+                        <dt>Died</dt>
+                        <dd>{{ stats.died }}{% if stats.age is not none %} <em>(aged {{ stats.age }})</em>{% endif %}</dd>
+                    {% endif %}
+
+                    {% if person.place_of_birth %}
+                        <dt>Place of birth</dt>
+                        <dd>{{ person.place_of_birth }}</dd>
+                    {% endif %}
+
+                    {% if person.also_known_as %}
+                        <dt>Also known as</dt>
+                        <dd>
+                            <ul class="pf-aka">
+                                {% for name in person.also_known_as[:5] %}<li>{{ name }}</li>{% endfor %}
+                            </ul>
+                        </dd>
+                    {% endif %}
+                </dl>
+            </aside>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- ============ FILMOGRAPHY ============ -->
+    <section class="pf-section pf-filmography" id="filmography">
+        <div class="pf-section-head">
+            <span class="pf-eyebrow">ON THE BIG SCREEN</span>
+            <h2>Filmography</h2>
+        </div>
+
+        {% if filmography %}
+        <div class="pf-toolbar" id="pf-toolbar">
+            <label class="pf-search">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="search" id="pf-search" placeholder="Search {{ person.name.split(' ')[0] }}'s films…" autocomplete="off">
+            </label>
+
+            <label class="pf-select">
+                <span>Sort</span>
+                <select id="pf-sort">
+                    <option value="popular">Most popular</option>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="rating">Highest rated</option>
+                </select>
+            </label>
+
+            <div class="pf-toggles">
+                {% if stats.has_self %}
+                    <label class="pf-switch"><input type="checkbox" id="pf-acting" checked><span></span>Acting roles only</label>
+                {% endif %}
+                {% if current_user.is_authenticated %}
+                    <label class="pf-switch"><input type="checkbox" id="pf-seen"><span></span>Seen by me</label>
+                    <label class="pf-switch"><input type="checkbox" id="pf-unseen"><span></span>Not seen yet</label>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="pf-decades" id="pf-decades" role="group" aria-label="Filter by decade"></div>
+
+        <p class="pf-count" id="pf-count" aria-live="polite"></p>
+
+        <div class="pf-grid" id="pf-grid">
+            {% for movie in filmography %}
+                {% set st = film_status.get(movie.id) or {} %}
+                {% set year = (movie.release_date or "")[:4] %}
+                <article
+                    class="pf-card"
+                    data-open-movie
+                    data-movie-id="{{ movie.id }}"
+                    data-title="{{ (movie.title or movie.name or '')|lower }}"
+                    data-year="{{ year }}"
+                    data-pop="{{ movie.popularity or 0 }}"
+                    data-rating="{{ movie.vote_average or 0 }}"
+                    data-votes="{{ movie.vote_count or 0 }}"
+                    data-self="{{ 1 if movie.is_self else 0 }}"
+                    data-seen="{{ 1 if st.get('seen') else 0 }}"
+                    data-order="{{ loop.index0 }}"
+                    tabindex="0"
+                    role="button"
+                    aria-label="{{ movie.title or movie.name }}"
+                >
+                    <div class="pf-card-poster">
+                        {% if movie.poster_path %}
+                            <img src="https://image.tmdb.org/t/p/w342{{ movie.poster_path }}" alt="" loading="lazy">
+                        {% else %}
+                            <div class="pf-card-nophoto">{{ (movie.title or movie.name or '?')[:1] }}</div>
+                        {% endif %}
+
+                        <div class="pf-card-badges">
+                            {% if st.get('rating') %}<span class="pf-badge pf-badge-rating">★ {{ '%g' % st.rating }}</span>{% endif %}
+                            {% if st.get('seen') and not st.get('rating') %}<span class="pf-badge pf-badge-seen">✓ Seen</span>{% endif %}
+                            {% if st.get('watchlist') %}<span class="pf-badge pf-badge-list">＋ Watchlist</span>{% endif %}
+                        </div>
+
+                        <div class="pf-card-hover">
+                            {% if movie.character %}<span class="pf-role">as {{ movie.character }}</span>{% endif %}
+                            {% if movie.vote_average %}<span class="pf-tmdb">★ {{ '%.1f' % movie.vote_average }}</span>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="pf-card-info">
+                        <h3>{{ movie.title or movie.name }}</h3>
+                        <span>{{ year or "N/A" }}</span>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+
+        <div class="pf-empty" id="pf-empty" hidden>
+            <strong>No films match.</strong>
+            <p>Try another search or clear a filter.</p>
+            <button type="button" class="pf-btn" id="pf-reset">Reset filters</button>
+        </div>
+        {% else %}
+            <p class="pf-muted">No filmography available.</p>
+        {% endif %}
+    </section>
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    "use strict";
+
+    /* ---------- Biography: clamp + read more ---------- */
+    const bioBody = document.getElementById("pf-bio-body");
+    const bioToggle = document.getElementById("pf-bio-toggle");
+
+    if (bioBody && bioToggle) {
+        const needsToggle = () => bioBody.scrollHeight > bioBody.clientHeight + 4;
+        if (needsToggle()) bioToggle.hidden = false;
+        else bioBody.classList.remove("is-clamped");
+
+        bioToggle.addEventListener("click", () => {
+            const open = bioBody.classList.toggle("is-clamped") === false;
+            bioToggle.textContent = open ? "Show less" : "Read more";
+            bioToggle.setAttribute("aria-expanded", String(open));
+        });
+    }
+
+    /* ---------- Filmography filters ---------- */
+    const grid = document.getElementById("pf-grid");
+    if (!grid) return;
+
+    const cards = Array.from(grid.querySelectorAll(".pf-card"));
+    const $ = id => document.getElementById(id);
+    const search = $("pf-search");
+    const sort = $("pf-sort");
+    const acting = $("pf-acting");
+    const seen = $("pf-seen");
+    const unseen = $("pf-unseen");
+    const decadesBox = $("pf-decades");
+    const count = $("pf-count");
+    const empty = $("pf-empty");
+
+    let decade = "all";
+
+    // Build decade chips from the data, newest decade first.
+    const decades = [...new Set(
+        cards.map(c => parseInt(c.dataset.year, 10)).filter(Boolean).map(y => Math.floor(y / 10) * 10)
+    )].sort((a, b) => b - a);
+
+    function chip(value, label) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "pf-chip" + (value === decade ? " active" : "");
+        button.dataset.decade = value;
+        button.textContent = label;
+        return button;
+    }
+
+    if (decades.length > 1) {
+        decadesBox.append(chip("all", "All years"));
+        decades.forEach(d => decadesBox.append(chip(String(d), d + "s")));
+        decadesBox.addEventListener("click", event => {
+            const button = event.target.closest(".pf-chip");
+            if (!button) return;
+            decade = button.dataset.decade;
+            decadesBox.querySelectorAll(".pf-chip").forEach(c => c.classList.toggle("active", c === button));
+            apply();
+        });
+    } else {
+        decadesBox.hidden = true;
+    }
+
+    const num = (card, key) => parseFloat(card.dataset[key]) || 0;
+
+    const sorters = {
+        popular: (a, b) => num(b, "pop") - num(a, "pop"),
+        newest: (a, b) => (num(b, "year") || -1) - (num(a, "year") || -1) || num(b, "pop") - num(a, "pop"),
+        oldest: (a, b) => (num(a, "year") || 9999) - (num(b, "year") || 9999) || num(b, "pop") - num(a, "pop"),
+        // Ignore films with a handful of votes, they'd float to the top.
+        rating: (a, b) => {
+            const ra = num(a, "votes") >= 30 ? num(a, "rating") : -1;
+            const rb = num(b, "votes") >= 30 ? num(b, "rating") : -1;
+            return rb - ra || num(b, "votes") - num(a, "votes");
+        },
+    };
+
+    function apply() {
+        const query = (search.value || "").trim().toLowerCase();
+        let shown = 0;
+
+        cards.sort(sorters[sort.value]).forEach(card => grid.append(card));
+
+        cards.forEach(card => {
+            const year = parseInt(card.dataset.year, 10);
+            let visible = true;
+
+            if (query && !card.dataset.title.includes(query) && !card.dataset.year.includes(query)) visible = false;
+            if (visible && decade !== "all" && !(year >= +decade && year < +decade + 10)) visible = false;
+            if (visible && acting && acting.checked && card.dataset.self === "1") visible = false;
+            if (visible && seen && seen.checked && card.dataset.seen !== "1") visible = false;
+            if (visible && unseen && unseen.checked && card.dataset.seen === "1") visible = false;
+
+            card.hidden = !visible;
+            if (visible) shown += 1;
+        });
+
+        const total = cards.filter(c => !(acting && acting.checked && c.dataset.self === "1")).length;
+
+        count.textContent = shown === total
+            ? `${shown} film${shown === 1 ? "" : "s"}`
+            : `Showing ${shown} of ${total} films`;
+        empty.hidden = shown !== 0;
+        grid.hidden = shown === 0;
+    }
+
+    // "Seen" and "Not seen" exclude each other.
+    if (seen && unseen) {
+        seen.addEventListener("change", () => { if (seen.checked) unseen.checked = false; });
+        unseen.addEventListener("change", () => { if (unseen.checked) seen.checked = false; });
+    }
+
+    [sort, acting, seen, unseen].forEach(el => el && el.addEventListener("change", apply));
+    search.addEventListener("input", apply);
+
+    $("pf-reset").addEventListener("click", () => {
+        search.value = "";
+        sort.value = "popular";
+        if (acting) acting.checked = true;
+        if (seen) seen.checked = false;
+        if (unseen) unseen.checked = false;
+        decade = "all";
+        decadesBox.querySelectorAll(".pf-chip").forEach(c => c.classList.toggle("active", c.dataset.decade === "all"));
+        apply();
+    });
+
+    apply();
+})();
+</script>
+{% endblock %}

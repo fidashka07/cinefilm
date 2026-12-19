@@ -26,6 +26,12 @@ class Message(db.Model):
     media_url = db.Column(db.String(500))
     media_type = db.Column(db.String(10))
 
+    # Optional structured movie attachment shared through a conversation.
+    movie_tmdb_id = db.Column(db.Integer, nullable=True, index=True)
+    movie_title = db.Column(db.String(255), nullable=True)
+    movie_poster_path = db.Column(db.String(255), nullable=True)
+    movie_release_date = db.Column(db.String(20), nullable=True)
+
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

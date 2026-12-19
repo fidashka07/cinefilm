@@ -249,11 +249,37 @@ def edit_profile():
 
         current_user.top_movies = saved_movies
 
-        current_user.top_actors = [
-            item.strip()
-            for item in (form.top_actors.data or "").splitlines()
-            if item.strip()
-        ][:5]
+        raw_top_actors = (form.top_actors.data or "").strip()
+
+        try:
+            selected_actors = json.loads(raw_top_actors) if raw_top_actors else []
+        except json.JSONDecodeError:
+            selected_actors = []
+
+        saved_actors = []
+
+        if isinstance(selected_actors, list):
+            for actor in selected_actors:
+                if not isinstance(actor, dict):
+                    continue
+
+                try:
+                    tmdb_id = int(actor.get("tmdb_id"))
+                    name = str(actor.get("name", "")).strip()
+
+                    if tmdb_id > 0 and name:
+                        saved_actors.append({
+                            "tmdb_id": tmdb_id,
+                            "name": name[:200],
+                            "profile_path": actor.get("profile_path"),
+                        })
+                except (TypeError, ValueError):
+                    continue
+
+                if len(saved_actors) == 5:
+                    break
+
+        current_user.top_actors = saved_actors
 
         # Profile templates are a Patron perk; anyone else is ignored.
         if current_user.is_patron:
@@ -287,7 +313,7 @@ def edit_profile():
             current_user.top_movies or []
         )
 
-        form.top_actors.data = "\n".join(
+        form.top_actors.data = json.dumps(
             current_user.top_actors or []
         )
 

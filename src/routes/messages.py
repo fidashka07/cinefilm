@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import and_, case, func, or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -11,10 +11,19 @@ from src.models import Message, User
 from src.services.email_service import send_email
 from src.services.avatar_storage import upload_social_media
 from src.services.gif_provider import validate_giphy_url
+from src.services.movie_service import MovieService
+from src.services.tmdb_client import TMDBClient, TMDBError
 
 messages = Blueprint("messages", __name__, url_prefix="/messages")
 
-CONVERSATION_MESSAGE_LIMIT = 100
+CONVERSATION_MESSAGE_LIMIT = 1000
+
+def get_movie_service():
+    client = TMDBClient(
+        token=current_app.config["TMDB_READ_ACCESS_TOKEN"],
+        base_url=current_app.config["TMDB_BASE_URL"],
+    )
+    return MovieService(client)
 
 
 @messages.app_context_processor
@@ -88,6 +97,63 @@ def inbox():
         "messages/inbox.html",
         conversations=conversations,
     )
+
+
+@messages.post("/share-movie")
+@login_required
+@limiter.limit("20 per minute")
+def share_movie():
+    payload = request.get_json(silent=True) or {}
+    try:
+        tmdb_id = int(payload.get("tmdb_id", 0))
+        recipient_ids = list(dict.fromkeys(int(value) for value in payload.get("recipient_ids", [])))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid movie or recipient selection."}), 400
+
+    if tmdb_id <= 0 or not recipient_ids:
+        return jsonify({"error": "Choose a movie and at least one person."}), 400
+    if len(recipient_ids) > 30 or current_user.id in recipient_ids:
+        return jsonify({"error": "Invalid recipient selection."}), 400
+
+    followed_ids = {user.id for user in current_user.following}
+    if not set(recipient_ids).issubset(followed_ids):
+        return jsonify({"error": "You can only share films with people you follow."}), 403
+
+    try:
+        movie = get_movie_service().tmdb.get_movie_details(tmdb_id)
+    except TMDBError:
+        current_app.logger.exception("Unable to fetch movie for DM sharing.")
+        return jsonify({"error": "Movie information is temporarily unavailable."}), 502
+
+    recipients = User.query.filter(User.id.in_(recipient_ids)).all()
+    messages_created = []
+    for recipient in recipients:
+        message = Message(
+            sender_id=current_user.id,
+            recipient_id=recipient.id,
+            body="",
+            movie_tmdb_id=tmdb_id,
+            movie_title=movie.get("title") or "Untitled movie",
+            movie_poster_path=movie.get("poster_path"),
+            movie_release_date=movie.get("release_date"),
+        )
+        db.session.add(message)
+        messages_created.append(message)
+
+    db.session.commit()
+    return jsonify({"message": "Movie shared successfully.", "sent": len(messages_created)}), 201
+
+
+@messages.get("/share-recipients")
+@login_required
+def share_recipients():
+    people = sorted(current_user.following, key=lambda user: (user.display_name or user.username).casefold())
+    return jsonify({"people": [{
+        "id": user.id,
+        "username": user.username,
+        "name": user.display_name or user.username,
+        "avatar_url": user.avatar_url,
+    } for user in people]})
 
 
 @messages.route("/<string:username>", methods=["GET", "POST"])
