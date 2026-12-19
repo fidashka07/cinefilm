@@ -110,3 +110,16 @@ class TMDBClient:
         f"movie/{tmdb_id}/recommendations",
         params={"page": page},
         )
+
+    def search_people(self, query, page=1):
+        return self.get(
+            "search/person",
+            params={"query": query, "include_adult": False, "page": page},
+        )
+
+    def get_person_details(self, person_id):
+        return self.get(
+            f"person/{person_id}",
+            params={"append_to_response": "movie_credits"},
+            cache_seconds=900,
+        )

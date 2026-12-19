@@ -238,8 +238,13 @@
     {% if profile.top_movies %}
         <div class="top-movie-profile-grid">
             {% for movie in profile.top_movies %}
-                <div class="top-movie-profile-card"
-                    {% if movie is mapping and movie.tmdb_id %}data-open-movie data-movie-id="{{ movie.tmdb_id }}" tabindex="0" role="button"{% endif %}>
+<div class="top-movie-profile-card{% if movie is mapping and movie.tmdb_id %} is-clickable{% endif %}"
+                    {% if movie is mapping and movie.tmdb_id %}
+                        data-open-movie
+                        data-movie-id="{{ movie.tmdb_id }}"
+                        role="button"
+                        tabindex="0"
+                    {% endif %}>
                     {% if movie is mapping %}
                         {% if movie.poster_path %}
                             <img
@@ -271,11 +276,25 @@
         </div>
 
         {% if profile.top_actors %}
-            <div class="profile-list">
+            <div class="top-movie-profile-grid top-actor-profile-grid">
                 {% for actor in profile.top_actors %}
-                    <div class="profile-list-item">
+                    <div class="top-movie-profile-card">
+                        {% if actor is mapping %}
+                            {% if actor.profile_path %}
+                                <img
+                                    src="https://image.tmdb.org/t/p/w500{{ actor.profile_path }}"
+                                    alt="{{ actor.name }}"
+                                >
+                            {% else %}
+                                <div class="top-movie-no-poster">No photo</div>
+                            {% endif %}
+                            <h3>{{ actor.name }}</h3>
+                        {% else %}
+                            <div class="top-movie-no-poster">No photo</div>
+                            <h3>{{ actor }}</h3>
+                        {% endif %}
+
                         <span class="list-number">0{{ loop.index }}</span>
-                        <h3>{{ actor }}</h3>
                     </div>
                 {% endfor %}
             </div>

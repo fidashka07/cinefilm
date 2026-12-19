@@ -1,7 +1,8 @@
+import re
 from datetime import date, timedelta
 from unittest import result
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
@@ -106,6 +107,201 @@ def search_movies():
         return jsonify({
             "error": "Movie search is temporarily unavailable."
         }), 502
+
+@movies.get("/people/search")
+def search_people():
+    query = request.args.get("q", "").strip()
+    page = request.args.get("page", 1, type=int)
+    if not query:
+        return jsonify({"error": "Search query is required."}), 400
+    if page < 1 or page > 500:
+        return jsonify({"error": "Invalid page number."}), 400
+    try:
+        result = get_movie_service().tmdb.search_people(query, page)
+        people = [person for person in result.get("results", [])
+                  if person.get("known_for_department") == "Acting"]
+        return jsonify({
+            "page": result.get("page", page),
+            "total_pages": result.get("total_pages", 1),
+            "total_results": result.get("total_results", 0),
+            "people": [{
+                "id": person["id"],
+                "name": person.get("name", ""),
+                "known_for_department": person.get("known_for_department", ""),
+                "profile_path": person.get("profile_path"),
+                "known_for": [{
+                    "id": item.get("id"),
+                    "title": item.get("title") or item.get("name"),
+                    "poster_path": item.get("poster_path"),
+                    "release_date": item.get("release_date") or item.get("first_air_date"),
+                } for item in person.get("known_for", []) if item.get("media_type") == "movie"]
+            } for person in people],
+        })
+    except TMDBError:
+        current_app.logger.exception("TMDB actor search failed.")
+        return jsonify({"error": "Actor search is temporarily unavailable."}), 502
+
+
+def _parse_iso_date(value):
+    try:
+        return date.fromisoformat(value) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _long_date(value):
+    # strftime("%-d") is not portable (Windows), so build the string by hand.
+    return f"{value.day} {value.strftime('%B')} {value.year}"
+
+
+def _person_facts(person):
+    """Born / died / age lines for the actor page."""
+    born = _parse_iso_date(person.get("birthday"))
+    died = _parse_iso_date(person.get("deathday"))
+    age = None
+
+    if born:
+        end = died or date.today()
+        age = end.year - born.year - ((end.month, end.day) < (born.month, born.day))
+
+    return {
+        "born": _long_date(born) if born else None,
+        "died": _long_date(died) if died else None,
+        "age": age,
+    }
+
+
+_SELF_CHARACTER = re.compile(r"^(self\b|himself|herself|themselves|archive footage)", re.I)
+
+
+def _is_self_appearance(item):
+    character = (item.get("character") or "").strip()
+    return bool(_SELF_CHARACTER.match(character)) or 99 in (item.get("genre_ids") or [])
+
+
+def _user_film_status(tmdb_ids):
+    """What the logged-in member did with each of these films."""
+    if not current_user.is_authenticated or not tmdb_ids:
+        return {}
+
+    rows = db.session.execute(
+        select(Movie.id, Movie.tmdb_id).where(Movie.tmdb_id.in_(tmdb_ids))
+    ).all()
+    by_movie = {movie_id: tmdb_id for movie_id, tmdb_id in rows}
+
+    if not by_movie:
+        return {}
+
+    status = {}
+
+    def entry(movie_id):
+        return status.setdefault(
+            by_movie[movie_id],
+            {"rating": None, "seen": False, "watchlist": False},
+        )
+
+    for rating in db.session.scalars(
+        select(Rating).where(
+            Rating.user_id == current_user.id,
+            Rating.movie_id.in_(by_movie),
+        )
+    ):
+        item = entry(rating.movie_id)
+        item["rating"] = rating.score
+        item["seen"] = True
+
+    for movie_id in db.session.scalars(
+        select(DiaryEntry.movie_id).where(
+            DiaryEntry.user_id == current_user.id,
+            DiaryEntry.movie_id.in_(by_movie),
+        )
+    ):
+        entry(movie_id)["seen"] = True
+
+    for movie_id in db.session.scalars(
+        select(WatchlistEntry.movie_id).where(
+            WatchlistEntry.user_id == current_user.id,
+            WatchlistEntry.movie_id.in_(by_movie),
+        )
+    ):
+        entry(movie_id)["watchlist"] = True
+
+    return status
+
+
+@movies.get("/people/<int:person_id>")
+def person_details(person_id):
+    try:
+        person = get_movie_service().tmdb.get_person_details(person_id)
+    except TMDBError:
+        current_app.logger.exception("TMDB person details failed.")
+        return "Actor information is temporarily unavailable.", 502
+
+    credits = person.get("movie_credits", {}).get("cast", [])
+    # Deduplicate a person's credits and show the most relevant/recent titles first.
+    seen = set()
+    filmography = []
+    for item in sorted(credits, key=lambda x: (x.get("popularity") or 0, x.get("release_date") or ""), reverse=True):
+        movie_id = item.get("id")
+        if not movie_id or movie_id in seen:
+            continue
+        seen.add(movie_id)
+        item["is_self"] = _is_self_appearance(item)
+        filmography.append(item)
+    filmography = filmography[:120]
+
+    acting = [item for item in filmography if not item["is_self"]] or filmography
+
+    # "Known for": the best-loved films, not just the most recent buzz.
+    known_for = sorted(
+        (item for item in acting if item.get("poster_path")),
+        key=lambda x: (x.get("vote_count") or 0) * (x.get("vote_average") or 0),
+        reverse=True,
+    )[:8]
+
+    backdrop = next(
+        (item["backdrop_path"] for item in known_for if item.get("backdrop_path")),
+        None,
+    ) or next(
+        (item["backdrop_path"] for item in acting if item.get("backdrop_path")),
+        None,
+    )
+
+    years = [
+        int(item["release_date"][:4])
+        for item in acting
+        if (item.get("release_date") or "")[:4].isdigit()
+    ]
+    rated = [
+        item["vote_average"]
+        for item in acting
+        if (item.get("vote_count") or 0) >= 50 and item.get("vote_average")
+    ]
+
+    stats = {
+        **_person_facts(person),
+        "film_count": len(acting),
+        "first_year": min(years) if years else None,
+        "last_year": max(years) if years else None,
+        "average_rating": round(sum(rated) / len(rated), 1) if rated else None,
+        "has_self": any(item["is_self"] for item in filmography),
+    }
+
+    film_status = _user_film_status([item["id"] for item in filmography])
+    stats["seen_count"] = sum(
+        1 for item in acting if film_status.get(item["id"], {}).get("seen")
+    )
+
+    return render_template(
+        "people/detail.html",
+        person=person,
+        filmography=filmography,
+        known_for=known_for,
+        backdrop=backdrop,
+        stats=stats,
+        film_status=film_status,
+    )
+
 
 def _links_for(title, year, tmdb_id=None, imdb_id=None):
     return build_movie_links(

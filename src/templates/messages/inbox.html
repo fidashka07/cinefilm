@@ -34,7 +34,7 @@
                 <div class="message-card-body">
                     <h3>{{ item.user.display_name or item.user.username }}</h3>
                     <span class="message-preview">
-                        {% if item.from_me %}You: {% endif %}{{ item.last_message.body|truncate(90) }}
+                        {% if item.from_me %}You: {% endif %}{% if item.last_message.movie_tmdb_id %}🎬 Shared a movie: {{ item.last_message.movie_title }}{% elif item.last_message.media_url and not item.last_message.body %}Sent an attachment{% else %}{{ item.last_message.body|truncate(90) }}{% endif %}
                     </span>
                 </div>
 

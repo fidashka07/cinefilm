@@ -215,6 +215,16 @@ function renderMovies(movies, container, append = false) {
                         type="button"
                     >＋ Watchlist</button>
                     <button
+                        class="movie-send-btn"
+                        type="button"
+                        data-share-movie="${movie.tmdb_id}"
+                        data-share-title="${escapeHTML(movie.title)}"
+                        data-share-poster="${movie.poster_path || ""}"
+                        data-share-date="${movie.release_date || ""}"
+                    >
+                        ↗ Send
+                    </button>
+                    <button
                         class="not-interested-btn"
                         data-not-interested-id="${movie.tmdb_id}"
                         type="button"
@@ -1241,7 +1251,10 @@ const searchResults = document.getElementById("search-results");
 const searchTitle = document.getElementById("search-results-title");
 const searchStatus = document.getElementById("search-status");
 const searchLoadMore = document.getElementById("search-load-more");
+const actorResults = document.getElementById("actor-search-results");
+const searchTypeButtons = document.querySelectorAll("[data-search-type]");
 
+let searchType = "movies";
 let searchTimer = null;
 let searchPage = 1;
 let searchTotalPages = 1;
@@ -1255,6 +1268,8 @@ async function searchMovies(query, page = 1, append = false) {
 
     if (!append) {
         searchSection.hidden = false;
+        searchResults.hidden = false;
+        actorResults.hidden = true;
         searchResults.innerHTML = "";
         searchLoadMore.hidden = true;
         searchStatus.textContent = "Searching movies...";
@@ -1267,9 +1282,7 @@ async function searchMovies(query, page = 1, append = false) {
 
         const data = await response.json();
 
-        if (requestId !== searchRequestId) {
-            return;
-        }
+        if (requestId !== searchRequestId) return;
 
         if (!response.ok) {
             throw new Error(data.error || "Unable to search movies.");
@@ -1292,16 +1305,11 @@ async function searchMovies(query, page = 1, append = false) {
 
         renderMovies(movies, searchResults, append);
 
-        searchStatus.textContent =
-            `${data.total_results} movies found`;
-
+        searchStatus.textContent = `${data.total_results} movies found`;
         searchLoadMore.hidden = searchPage >= searchTotalPages;
 
     } catch (error) {
-        if (requestId !== searchRequestId) {
-            return;
-        }
-
+        if (requestId !== searchRequestId) return;
         searchStatus.textContent = error.message;
         console.error(error);
 
@@ -1312,6 +1320,147 @@ async function searchMovies(query, page = 1, append = false) {
     }
 }
 
+
+// ========================================
+// TMDB ACTOR SEARCH
+// ========================================
+
+async function searchPeople(query, page = 1, append = false) {
+    const requestId = ++searchRequestId;
+
+    searchLoadMore.disabled = true;
+
+    if (!append) {
+        searchSection.hidden = false;
+        searchResults.hidden = true;
+        actorResults.hidden = false;
+        actorResults.innerHTML = "";
+        searchLoadMore.hidden = true;
+        searchStatus.textContent = "Searching actors...";
+    }
+
+    try {
+        const response = await fetch(
+            `/movies/people/search?q=${encodeURIComponent(query)}&page=${page}`
+        );
+
+        const data = await response.json();
+
+        if (requestId !== searchRequestId) return;
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to search actors.");
+        }
+
+        const people = data.people || [];
+
+        searchPage = data.page;
+        searchTotalPages = data.total_pages;
+
+        if (!people.length && !append) {
+            searchStatus.textContent = "No actors found.";
+            actorResults.innerHTML = "";
+            return;
+        }
+
+        if (!append) {
+            searchTitle.textContent = `Actors matching "${query}"`;
+        }
+
+        const cards = people.map(person => {
+            const photo = person.profile_path
+                ? `${IMAGE_BASE}w342${person.profile_path}`
+                : null;
+
+            const knownFor = (person.known_for || [])
+                .slice(0, 3)
+                .map(movie => escapeHTML(movie.title))
+                .join(" · ");
+
+            return `
+                <a
+                    class="actor-search-card"
+                    href="/movies/people/${person.id}"
+                >
+                    <div class="actor-search-photo">
+                        ${
+                            photo
+                                ? `<img src="${photo}" alt="${escapeHTML(person.name)}" loading="lazy">`
+                                : `<div class="poster-placeholder">NO PHOTO</div>`
+                        }
+                    </div>
+
+                    <div class="actor-search-info">
+                        <h3>${escapeHTML(person.name)}</h3>
+                        <span>ACTOR</span>
+                        <p>${knownFor || "Explore filmography"}</p>
+                    </div>
+                </a>
+            `;
+        }).join("");
+
+        if (append) {
+            actorResults.insertAdjacentHTML("beforeend", cards);
+        } else {
+            actorResults.innerHTML = cards;
+        }
+
+        searchStatus.textContent = `${people.length} actors found`;
+        searchLoadMore.hidden = searchPage >= searchTotalPages;
+
+    } catch (error) {
+        if (requestId !== searchRequestId) return;
+        searchStatus.textContent = error.message;
+        console.error(error);
+
+    } finally {
+        if (requestId === searchRequestId) {
+            searchLoadMore.disabled = false;
+        }
+    }
+}
+
+
+// ========================================
+// SEARCH TYPE SWITCH
+// ========================================
+
+searchTypeButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        searchType = button.dataset.searchType;
+
+        searchTypeButtons.forEach(item => {
+            const active = item === button;
+
+            item.classList.toggle("is-active", active);
+            item.setAttribute("aria-pressed", String(active));
+        });
+
+        searchInput.placeholder = searchType === "people"
+            ? "Search actors across cinema..."
+            : "Search movies across all collections...";
+
+        clearTimeout(searchTimer);
+        searchRequestId++;
+
+        if (currentSearchQuery) {
+            searchPage = 1;
+
+            if (searchType === "people") {
+                searchPeople(currentSearchQuery);
+            } else {
+                searchMovies(currentSearchQuery);
+            }
+        } else {
+            searchSection.hidden = true;
+        }
+    });
+});
+
+
+// ========================================
+// SEARCH INPUT
+// ========================================
 
 searchInput.addEventListener("input", event => {
     const query = event.target.value.trim();
@@ -1325,14 +1474,36 @@ searchInput.addEventListener("input", event => {
         searchRequestId++;
         searchSection.hidden = true;
         searchResults.innerHTML = "";
+        actorResults.innerHTML = "";
         searchStatus.textContent = "";
         searchLoadMore.hidden = true;
         return;
     }
 
     searchTimer = setTimeout(() => {
-        searchMovies(query);
+        if (searchType === "people") {
+            searchPeople(query);
+        } else {
+            searchMovies(query);
+        }
     }, 400);
+});
+
+
+// ========================================
+// SEARCH LOAD MORE
+// ========================================
+
+searchLoadMore.addEventListener("click", () => {
+    if (searchPage >= searchTotalPages) return;
+
+    const nextPage = searchPage + 1;
+
+    if (searchType === "people") {
+        searchPeople(currentSearchQuery, nextPage, true);
+    } else {
+        searchMovies(currentSearchQuery, nextPage, true);
+    }
 });
 
 

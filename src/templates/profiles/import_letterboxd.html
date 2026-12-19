@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Import from Letterboxd — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/letterboxd_import.css', v='20261219-lb') }}">
+{% endblock %}
+
+{% block content %}
+<section class="lb-page">
+
+    <div class="lb-head">
+        <span class="lb-eyebrow">BRING YOUR HISTORY</span>
+        <h1>Import from <em>Letterboxd</em></h1>
+        <p>
+            Move your films, ratings and diary dates to CINEFILM in a minute.
+            Every film you logged shows up with the day you watched it.
+        </p>
+    </div>
+
+    <!-- HOW TO GET THE FILE -->
+    <div class="lb-card lb-steps">
+        <div class="lb-card-title">
+            <h2>Can I take the file from Letterboxd? Yes.</h2>
+            <p>Letterboxd lets every member download their own data. It takes about 30 seconds.</p>
+        </div>
+
+        <ol class="lb-step-list">
+            <li>
+                <b>1</b>
+                <div>
+                    <strong>Open your Letterboxd settings</strong>
+                    <span>Sign in on the <u>website</u> (not the app), then go to
+                        <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener noreferrer">Settings → Import &amp; Export ↗</a>.</span>
+                </div>
+            </li>
+            <li>
+                <b>2</b>
+                <div>
+                    <strong>Click “Export your data”</strong>
+                    <span>A <code>.zip</code> file downloads. Don't unzip it.</span>
+                </div>
+            </li>
+            <li>
+                <b>3</b>
+                <div>
+                    <strong>Drop it below</strong>
+                    <span>We read <code>diary</code>, <code>ratings</code>, <code>reviews</code>, <code>watchlist</code> and <code>watched</code> from it.</span>
+                </div>
+            </li>
+        </ol>
+    </div>
+
+    <!-- STEP 1: UPLOAD -->
+    <div class="lb-card" id="lb-upload-card">
+        <label class="lb-drop" id="lb-drop" for="lb-file">
+            <input type="file" id="lb-file" accept=".zip,.csv" multiple hidden>
+            <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><path d="M24 33V9m0 0-9 9m9-9 9 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 31v6a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <strong>Drop your Letterboxd export here</strong>
+            <span>or <u>choose a file</u> &nbsp;·&nbsp; .zip (or diary.csv, ratings.csv…)</span>
+        </label>
+        <p class="lb-error" id="lb-error" role="alert" hidden></p>
+        <p class="lb-reading" id="lb-reading" hidden>Reading your export…</p>
+    </div>
+
+    <!-- STEP 2: REVIEW + OPTIONS -->
+    <div class="lb-card" id="lb-review-card" hidden>
+        <div class="lb-card-title">
+            <h2>Here's what we found</h2>
+            <p id="lb-filename"></p>
+        </div>
+
+        <div class="lb-tiles" id="lb-tiles"></div>
+
+        <div class="lb-options">
+            <label class="lb-check">
+                <input type="checkbox" id="lb-opt-overwrite">
+                <span class="lb-box"></span>
+                <div>
+                    <strong>Replace ratings I already gave on CINEFILM</strong>
+                    <small>Off by default: your existing ratings are kept.</small>
+                </div>
+            </label>
+
+            <label class="lb-check" id="lb-opt-watched-row">
+                <input type="checkbox" id="lb-opt-watched">
+                <span class="lb-box"></span>
+                <div>
+                    <strong>Also add films I only marked as watched <span id="lb-watched-count"></span></strong>
+                    <small>These have no date or rating on Letterboxd, so they're logged on the day you marked them.</small>
+                </div>
+            </label>
+
+            <label class="lb-check" id="lb-opt-reviews-row">
+                <input type="checkbox" id="lb-opt-reviews">
+                <span class="lb-box"></span>
+                <div>
+                    <strong>Post my reviews as comments <span id="lb-reviews-count"></span></strong>
+                    <small>Comments are public on the film page and your profile. Trimmed to 1000 characters.</small>
+                </div>
+            </label>
+        </div>
+
+        <div class="lb-note">
+            <b>Ratings:</b> Letterboxd's ½–5 stars become 1–10 on CINEFILM (★4.5 → 9).
+            It's safe to run an import twice, duplicates are skipped.
+        </div>
+
+        <div class="lb-actions">
+            <button type="button" class="lb-btn lb-btn-primary" id="lb-start">Start import</button>
+            <button type="button" class="lb-btn" id="lb-reset">Choose another file</button>
+        </div>
+    </div>
+
+    <!-- STEP 3: PROGRESS -->
+    <div class="lb-card" id="lb-progress-card" hidden>
+        <div class="lb-progress-top">
+            <div>
+                <h2 id="lb-progress-title">Importing…</h2>
+                <p id="lb-current" aria-live="polite">Getting ready</p>
+            </div>
+            <strong class="lb-percent" id="lb-percent">0%</strong>
+        </div>
+
+        <div class="lb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="lb-bar">
+            <i id="lb-bar-fill"></i>
+        </div>
+
+        <div class="lb-live" id="lb-live"></div>
+
+        <div class="lb-actions">
+            <button type="button" class="lb-btn" id="lb-cancel">Stop</button>
+        </div>
+    </div>
+
+    <!-- STEP 4: DONE -->
+    <div class="lb-card lb-done" id="lb-done-card" hidden>
+        <div class="lb-done-badge" aria-hidden="true">✓</div>
+        <h2 id="lb-done-title">All done</h2>
+        <p id="lb-done-text"></p>
+
+        <div class="lb-tiles" id="lb-done-tiles"></div>
+
+        <details class="lb-unmatched" id="lb-unmatched" hidden>
+            <summary><span id="lb-unmatched-count"></span> couldn't be matched</summary>
+            <p>These didn't match a film in our database (often shorts, TV or very new titles). You can add them by hand.</p>
+            <ul id="lb-unmatched-list"></ul>
+            <button type="button" class="lb-btn lb-btn-small" id="lb-copy-unmatched">Copy list</button>
+        </details>
+
+        <div class="lb-actions">
+            <a class="lb-btn lb-btn-primary" href="{{ url_for('profiles.view_diary', username=current_user.username) }}">Open my diary</a>
+            <a class="lb-btn" href="{{ url_for('profiles.view_films', username=current_user.username) }}">My films</a>
+            <button type="button" class="lb-btn lb-btn-ghost" id="lb-again">Import another file</button>
+        </div>
+    </div>
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/letterboxd_import.js', v='20261219-lb') }}"></script>
+{% endblock %}

@@ -12,6 +12,12 @@
     {% set active = 'diary' %}
     {% include "profiles/_tabs.html" %}
 
+    {% if is_owner %}
+    <p style="margin: 18px 0 0;">
+        <a class="library-pill" href="{{ url_for('letterboxd.import_page') }}">&#8682; Import from Letterboxd</a>
+    </p>
+    {% endif %}
+
     {% if years or total %}
     <div class="library-stats">
         <div class="library-stat"><strong>{{ total }}</strong><span>Diary entries</span></div>

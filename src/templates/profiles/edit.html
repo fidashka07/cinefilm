@@ -216,7 +216,29 @@
             </div>
 
             <label>{{ form.top_actors.label }}</label>
-            {{ form.top_actors(class="profile-input profile-textarea", placeholder="Leonardo DiCaprio\nCatherine Zeta-Jones\n...") }}
+
+            <div class="top-actor-picker">
+                <input
+                    type="text"
+                    id="top-actor-search"
+                    class="profile-input"
+                    placeholder="Search for an actor..."
+                    autocomplete="off"
+                >
+
+                <div id="top-actor-search-results" class="top-movie-search-results"></div>
+
+                <p class="form-hint">
+                    Select up to 5 actors. You can remove or replace them anytime.
+                </p>
+
+                <div id="selected-top-actors" class="selected-top-movies"></div>
+
+                {{ form.top_actors(
+                    id="top-actors-data",
+                    style="display: none;"
+                ) }}
+            </div>
         </div>
 
         {% for field, errors in form.errors.items() %}
@@ -248,6 +270,21 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         </form>
     {% endif %}
+
+    <div class="form-section" style="margin-top: 50px;">
+        <h2>Import your films</h2>
+
+        <p>
+            Coming from Letterboxd? Bring your films, ratings and diary
+            dates with you.
+        </p>
+
+        <p style="margin-top: 15px;">
+            <a href="{{ url_for('letterboxd.import_page') }}" class="profile-save-btn" style="display: inline-block; text-decoration: none;">
+                Import from Letterboxd →
+            </a>
+        </p>
+    </div>
 
     <div class="form-section" style="margin-top: 50px; border: 1px solid #642b43; padding: 25px;">
         <h2 style="color: #c45b70;">Danger Zone</h2>
@@ -293,8 +330,10 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/top_movies.js') }}"></script>
+<script src="{{ url_for('static', filename='js/top_actors.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_fx.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_theme_picker.js') }}"></script>
+
 
 <script>
     const avatarInput = document.getElementById("avatar-input");

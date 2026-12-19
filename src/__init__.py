@@ -14,6 +14,7 @@ from src.routes.admin import admin
 from src.routes.auth import auth
 from src.routes.comments import comments
 from src.routes.discover import discover
+from src.routes.letterboxd_import import letterboxd
 from src.routes.messages import messages
 from src.routes.movies import movies
 from src.routes.notifications import notifications
@@ -52,6 +53,7 @@ def create_app(config_class=Config):
     app.register_blueprint(notifications)
     app.register_blueprint(messages)
     app.register_blueprint(wrapped)
+    app.register_blueprint(letterboxd)
 
     @app.route("/")
     def index():

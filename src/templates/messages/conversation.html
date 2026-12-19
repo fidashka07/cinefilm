@@ -5,6 +5,7 @@
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/movie-share.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -42,6 +43,23 @@
             <div class="chat-bubble {% if message.sender_id == current_user.id %}chat-mine{% else %}chat-theirs{% endif %}">
                 {% if message.body %}
                     <p>{{ message.body }}</p>
+                {% endif %}
+                {% if message.movie_tmdb_id %}
+                    <a class="chat-shared-movie" href="/?movie={{ message.movie_tmdb_id }}" data-open-movie data-movie-id="{{ message.movie_tmdb_id }}">
+                        <div class="chat-shared-movie-poster">
+                            {% if message.movie_poster_path %}
+                                <img src="https://image.tmdb.org/t/p/w342{{ message.movie_poster_path }}" alt="{{ message.movie_title }} poster" loading="lazy">
+                            {% else %}
+                                <span>NO POSTER</span>
+                            {% endif %}
+                        </div>
+                        <div class="chat-shared-movie-info">
+                            <span class="chat-shared-label">SHARED A FILM WITH YOU</span>
+                            <strong>{{ message.movie_title }}</strong>
+                            {% if message.movie_release_date %}<small>{{ message.movie_release_date[:4] }}</small>{% endif %}
+                            <span class="chat-shared-open">VIEW FILM ↗</span>
+                        </div>
+                    </a>
                 {% endif %}
                 {% if message.media_url %}
                     <a href="{{ message.media_url }}" target="_blank" rel="noopener noreferrer">
