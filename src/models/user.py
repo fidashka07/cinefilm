@@ -21,6 +21,7 @@ class User(UserMixin, db.Model):
     notifications_muted = db.Column(db.Boolean, default=False, nullable=False)
 
     display_name = db.Column(db.String(60))
+    country_code = db.Column(db.String(2), nullable=True)
     bio = db.Column(db.String(500))
     cover_text = db.Column(db.String(60))
     avatar_url = db.Column(db.String(500))

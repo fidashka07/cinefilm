@@ -203,6 +203,9 @@ def edit_profile():
 
         current_user.display_name = (form.display_name.data or "").strip() or None
         current_user.bio = (form.bio.data or "").strip() or None
+        # An omitted field (for example, an old profile form) leaves the choice intact.
+        if form.country_code.raw_data:
+            current_user.country_code = form.country_code.data or None
         current_user.cover_text = (form.cover_text.data or "").strip() or None
 
         if uploaded_avatar_url:
@@ -275,6 +278,7 @@ def edit_profile():
     if not form.is_submitted():
         form.display_name.data = current_user.display_name or ""
         form.bio.data = current_user.bio or ""
+        form.country_code.data = current_user.country_code or ""
         form.cover_text.data = current_user.cover_text or ""
         form.website_url.data = current_user.website_url or ""
         form.instagram_url.data = current_user.instagram_url or ""

@@ -7,4 +7,7 @@
        class="{{ 'active' if active == 'diary' }}">Diary</a>
     <a href="{{ url_for('profiles.view_comments', username=profile.username) }}"
        class="{{ 'active' if active == 'comments' }}">Comments</a>
+    {% if current_user.is_authenticated and current_user.id == profile.id %}
+    <a href="{{ url_for('wrapped.index') }}" class="profile-tab-wrapped">Wrapped ✦</a>
+    {% endif %}
 </nav>
