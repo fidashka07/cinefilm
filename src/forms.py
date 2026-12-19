@@ -1,11 +1,6 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
-from wtforms import (
-    BooleanField,
-    PasswordField,
-    StringField,
-    SubmitField,
-)
+from wtforms import BooleanField, PasswordField, StringField, SubmitField, SelectField
 from wtforms.validators import (
     DataRequired,
     Email,
@@ -137,17 +132,13 @@ class ProfileForm(FlaskForm):
         validators=[Optional(), Length(max=500)],
     )
 
-    # Patron-only. Rendered as radio cards in the template.
-    profile_theme = StringField(
-        "Profile template",
-        validators=[Optional(), Length(max=20)],
-    )
-
     favorite_genres = TextAreaField("Favorite genres")
 
     top_movies = TextAreaField("Top 5 movies")
 
     top_actors = TextAreaField("Top 5 actors")
+
+    profile_theme = SelectField("Profile template", choices=[], validators=[Optional()])
 
     submit = SubmitField("Save changes")
 

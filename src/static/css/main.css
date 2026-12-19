@@ -3,7 +3,7 @@
 
 /* ========================================
    DESIGN SYSTEM
-======================================== */
+================================= */
 
 :root {
     --bg: #100f12;
@@ -60,7 +60,7 @@ button {
 
 /* ========================================
    NAVIGATION
-======================================== */
+================================= */
 
 .navbar {
     height: 86px;
@@ -146,7 +146,7 @@ button {
 
 /* ========================================
    HERO
-======================================== */
+================================= */
 
 .hero {
     min-height: 620px;
@@ -287,7 +287,7 @@ button {
 
 /* ========================================
    SEARCH
-======================================== */
+================================= */
 
 .search-section {
     padding: 65px 7%;
@@ -349,7 +349,7 @@ button {
 
 /* ========================================
    MOVIE SECTIONS
-======================================== */
+================================= */
 
 .movie-section {
     padding: 85px 0 60px;
@@ -400,7 +400,7 @@ button {
 
 /* ========================================
    CINEFILM REEL
-======================================== */
+================================= */
 
 .reel-shell {
     position: relative;
@@ -706,7 +706,7 @@ button {
 
 /* ========================================
    MOVIE DETAILS MODAL
-======================================== */
+================================= */
 
 .movie-modal {
     position: fixed;
@@ -869,7 +869,7 @@ button {
 
 /* ========================================
    COMMUNITY
-======================================== */
+================================= */
 
 .community-banner {
     margin: 70px 7% 100px;
@@ -901,7 +901,7 @@ button {
 
 /* ========================================
    FOOTER
-======================================== */
+================================= */
 
 footer {
     padding: 50px 7%;
@@ -933,7 +933,7 @@ footer small {
 
 /* ========================================
    RESPONSIVE
-======================================== */
+================================= */
 
 @media (max-width: 1000px) {
 
@@ -1093,7 +1093,7 @@ footer small {
 
 /* ==========================================
    CINEFILM — FULL-SIZE CINEMATIC FILMSTRIP
-========================================== */
+=================================== */
 
 .reel-shell {
     position: relative;
@@ -1253,7 +1253,7 @@ footer small {
 
 /* ==========================================
    CINEFILM — GLOBAL SIZE & READABILITY PASS
-========================================== */
+=================================== */
 
 html {
     font-size: 17px;
@@ -1443,7 +1443,7 @@ textarea::placeholder {
 
 /* ==========================================
    CINEFILM — LAYOUT AND SCALE FIX
-========================================== */
+=================================== */
 
 /* USE THE ENTIRE BROWSER WIDTH */
 html,
@@ -1703,7 +1703,7 @@ footer {
 
 /* ==========================================
    CINEFILM — CINEMATIC POPCORN LOADER
-========================================== */
+=================================== */
 
 .popcorn-loader {
     position: fixed;
@@ -2105,7 +2105,7 @@ footer {
 
 /* ========================================
    CINEFILM — ANIMATED 10-STAR RATING
-======================================== */
+================================= */
 
 .user-rating-panel {
     margin: 30px 0;
@@ -2253,7 +2253,7 @@ footer {
 
 /* ========================================
    SEARCH RESULTS
-======================================== */
+================================= */
 
 .search-results-section {
     padding: 65px 0;
@@ -2301,7 +2301,7 @@ footer {
 /* ========================================
    COMING SOON — BOLD GOLD FRAME
    Thick glowing gold border with a bright light racing around it.
-======================================== */
+================================= */
 
 @property --cs-angle {
     syntax: "<angle>";
@@ -2516,7 +2516,6 @@ footer {
     .coming-soon-card .poster-wrapper::after { display: none; }
 }
 
-<<<<<<< HEAD
 
 /* ===== Film modal: IMDb / Kinopoisk / Netflix ... links ===== */
 
@@ -2572,11 +2571,10 @@ footer {
 }
 
 .movie-link-chip:hover i { color: var(--accent); }
-=======
 /* ========================================
    MOVIE CARD COMFORT + PREFERENCE ACTION
    Keeps Cinefilm's existing palette and film-frame identity.
-======================================== */
+================================= */
 .movie-card {
     border-radius: 5px;
     transition: transform .22s ease, background .22s ease, box-shadow .22s ease, opacity .18s ease;
@@ -2677,4 +2675,3 @@ footer {
     .movie-card, .movie-card:hover, .movie-card-dismissed,
     .poster-wrapper img, .not-interested-btn { transition: none; }
 }
->>>>>>> bfa06df (not interested button)

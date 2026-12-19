@@ -9,29 +9,17 @@
             <p class="notifications-eyebrow">YOUR CINEMA UNIVERSE</p>
             <h1>Notifications</h1>
             <p class="notifications-subtitle">Stay updated with your upcoming movies.</p>
-        </div>
-
-        <div class="notification-heading-actions">
-            <button type="button"
-                    class="notification-mute {% if muted %}is-muted{% endif %}"
-                    id="mute-toggle"
-                    aria-pressed="{{ 'true' if muted else 'false' }}">
-                <span class="mute-icon" aria-hidden="true">{{ '🔕' if muted else '🔔' }}</span>
-                <span class="mute-label">{{ 'Notifications muted' if muted else 'Mute notifications' }}</span>
-            </button>
-
-            {% if notifications %}
-            <button class="notification-action" id="mark-all-read">
-                Mark all as read
-            </button>
+            {% if current_user.notifications_muted %}
+            <p class="notifications-muted-notice">Notifications muted</p>
             {% endif %}
         </div>
-    </div>
 
-    <p class="notification-mute-note" id="mute-note" {% if not muted %}hidden{% endif %}>
-        You won't get any new notifications or notification emails until you turn them back on.
-        Existing ones stay below.
-    </p>
+        {% if notifications %}
+        <button class="notification-action" id="mark-all-read">
+            Mark all as read
+        </button>
+        {% endif %}
+    </div>
 
     <div class="notification-list">
         {% for item in notifications %}

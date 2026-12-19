@@ -10,8 +10,8 @@ from src.extensions import db
 from src.models import DiaryEntry, Movie, NotInterestedMovie, Rating, WatchlistEntry
 from src.repositories.movie_repository import MovieRepository
 from src.services.notification_service import NotificationService
-from src.services.movie_links import build_movie_links
 from src.services.movie_service import MovieService
+from src.services.movie_links import build_movie_links
 from src.services.tmdb_client import TMDBClient, TMDBError
 
 
@@ -63,6 +63,18 @@ def mark_not_interested(tmdb_id):
         db.session.commit()
     return jsonify({"message": "This movie will no longer be recommended."}), 201
 
+
+
+@movies.get("/links")
+def movie_links():
+    title = request.args.get("title", "").strip()
+    year = request.args.get("year", type=int)
+
+    if not title:
+        return jsonify({"error": "Movie title is required", "links": []}), 400
+
+    links = build_movie_links(title, year=year)
+    return jsonify({"links": links}), 200
 
 @movies.get("/search")
 def search_movies():
@@ -584,12 +596,6 @@ def get_movie_details(tmdb_id):
             "cast": cast,
             "trailers": trailers,
             "recommendations": recommended_movies,
-            "links": _links_for(
-                movie.title,
-                movie.release_date.year if movie.release_date else None,
-                tmdb_id=movie.tmdb_id,
-                imdb_id=result.get("imdb_id"),
-            ),
             "user_rating": user_rating,
             "diary": diary_summary,
             "can_rate": current_user.is_authenticated,
