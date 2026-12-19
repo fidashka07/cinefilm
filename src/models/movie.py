@@ -28,6 +28,10 @@ class Movie(db.Model):
 
     original_language = db.Column(db.String(10))
 
+    # {"directors": [{"name", "profile_path"}], "cast": [...]}.
+    # NULL means TMDB credits have not been fetched yet.
+    credits_summary = db.Column(db.JSON)
+
     vote_average = db.Column(db.Float)
     vote_count = db.Column(db.Integer)
     popularity = db.Column(db.Float)

@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% block title %}{{ year }} Wrapped — CINEFILM{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wrapped.css', v='20261219cinetwin3') }}">
+{% endblock %}
+
+{% block content %}
+{% set profile_url = url_for('profiles.view_profile', username=current_user.username) %}
+
+{% set ICONS = {
+    'film': '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+    'calendar': '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    'chat': '<path d="M4 5h16v11H9.5L4 20.5z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    'heart': '<path d="M12 20.5s-8-4.9-8-10.9A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8 2.8c0 6-8 10.9-8 10.9z"/>',
+    'search': '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M8 10.5h5M10.5 8v5"/>',
+    'moon': '<path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/>',
+    'bolt': '<path d="M13 2.5 4.5 14H11l-1 7.5L19.5 10H13z"/>',
+    'smile': '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.4 3 4 3s3-1 4-3"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+    'drop': '<path d="M12 3c4 4.8 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6.2 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/>',
+    'sparkle': '<path d="m12 3 2.1 5.6L19.7 10.7 14.1 12.8 12 18.4 9.9 12.8 4.3 10.7l5.6-2.1z"/><path d="m18.5 3.5.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>',
+    'repeat': '<path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.6 5.7L4 15.5M4 20v-4.5h4.5"/>',
+    'clapper': '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="m3 9 3.2-5.2 4 .8L7 9M10.2 9l3.2-5.2 4 .8L14.2 9M17.4 9l3.2-4.4"/>',
+    'flag': '<path d="M5 21V4M5 4.5h11.5l-2.3 4 2.3 4H5"/>',
+    'compass': '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z"/>'
+} %}
+{% set PERSONA_ICON = {
+    'romantic': 'heart', 'mastermind': 'search', 'night_owl': 'moon',
+    'adrenaline': 'bolt', 'feel_good': 'smile', 'deep_feeler': 'drop',
+    'dreamer': 'sparkle', 'rewatcher': 'repeat', 'critic': 'clapper',
+    'marathoner': 'flag', 'wanderer': 'compass'
+} %}
+
+{% macro icon(name) -%}
+<svg class="w-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONS[name]|safe }}</svg>
+{%- endmacro %}
+{% macro plural(n, one, many) %}{{ one if n == 1 else many }}{% endmacro %}
+{% macro person_img(path, name) %}
+    {% if path %}
+        <img src="https://image.tmdb.org/t/p/w185{{ path }}" alt="" loading="eager">
+    {% else %}
+        <span>{{ name[0]|upper }}</span>
+    {% endif %}
+{% endmacro %}
+{% macro mosaic(paths) %}
+    {% if paths %}
+    <div class="w-mosaic" aria-hidden="true">
+        {% for path in paths %}<img src="https://image.tmdb.org/t/p/w185{{ path }}" alt="" loading="eager">{% endfor %}
+    </div>
+    {% endif %}
+{% endmacro %}
+{% macro mini(film) %}
+    <li>
+        {% if film.poster %}
+            <img src="https://image.tmdb.org/t/p/w185{{ film.poster }}" alt="" loading="eager">
+        {% else %}
+            <div class="w-noposter"><span>{{ film.title }}</span></div>
+        {% endif %}
+        <span>{{ film.title }}</span>
+    </li>
+{% endmacro %}
+{% macro poster(film) %}
+    {% if film.poster %}
+        <img src="https://image.tmdb.org/t/p/w342{{ film.poster }}" alt="" loading="eager">
+    {% else %}
+        <div class="w-noposter"><span>{{ film.title }}</span></div>
+    {% endif %}
+{% endmacro %}
+
+
+<section class="w-page">
+<div class="w-layout">
+
+    <div class="w-side">
+        <p class="w-eyebrow">CINEFILM WRAPPED</p>
+        <h1 class="w-side-title">Your <em>{{ year }}</em><br>in cinema.</h1>
+        <p class="w-side-text">
+            Every film, every hour and every favorite. The story of your
+            year on CINEFILM, one scene at a time.
+        </p>
+        {% if years|length > 1 %}
+        <div class="w-side-years">
+            {% for y in years %}
+            <a class="w-chip {{ 'on' if y == year }}" href="{{ url_for('wrapped.story', year=y) }}">{{ y }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="w-side-actions">
+            <a class="secondary-btn" href="{{ profile_url }}">Back to profile</a>
+        </div>
+        <p class="w-side-hint">← → keys or tap the sides to move · hold to pause</p>
+    </div>
+
+    <div class="w-stagewrap">
+<div class="w-card" id="w-card" data-year="{{ year }}"
+     {% if data %}data-share="{{ data.name }}'s {{ year }} on CINEFILM: {{ data.films }} {{ plural(data.films, 'film', 'films') }} · {{ data.time.hours_whole }} hours · {{ data.personality.title }}"{% endif %}>
+
+    {# floating dust, shared by every slide #}
+    <div class="w-dust" aria-hidden="true">
+        {% for n in range(16) %}
+        <i style="--x: {{ (n * 37 + 11) % 100 }}%; --s: {{ 3 + (n * 7) % 5 }}px; --d: {{ 9 + (n * 5) % 9 }}s; --o: -{{ (n * 3) % 11 }}s"></i>
+        {% endfor %}
+    </div>
+
+    <div class="w-progress" id="w-progress" aria-hidden="true"></div>
+
+    <header class="w-top">
+        <span class="w-brand"><i></i>WRAPPED <b>{{ year }}</b></span>
+        <a class="w-close" href="{{ profile_url }}" aria-label="Close and go back to your profile">✕</a>
+    </header>
+
+    {% if not data %}
+    {# ---------------------------------------------------- empty #}
+    <section class="w-slide active" data-theme="violet" data-last>
+        <div class="w-beam" aria-hidden="true"></div>
+        <div class="w-content w-center">
+            <div class="w-medal a" style="--i:0">{{ icon('film') }}</div>
+            <p class="w-kicker a" style="--i:1">{{ year }}</p>
+            <h1 class="w-title a" style="--i:2">Nothing on the reel yet.</h1>
+            <p class="w-lead a" style="--i:3">
+                Log films in your diary or rate them and your {{ year }} story
+                will appear here.
+            </p>
+            {% if years %}
+            <div class="w-years a" style="--i:4">
+                {% for y in years %}
+                <a class="w-chip" href="{{ url_for('wrapped.story', year=y) }}">{{ y }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <a class="w-btn a" style="--i:5" href="{{ url_for('index') }}">Find something to watch</a>
+        </div>
+    </section>
+
+    {% else %}
+    {% set t = data.time %}
+
+    {# ---------------------------------------------------- 1 intro #}
+    <section class="w-slide" data-theme="ember">
+        {{ mosaic(data.collage) }}
+        <div class="w-beam" aria-hidden="true"></div>
+        <div class="w-reel" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="50" cy="50" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                {% for k in range(6) %}
+                <circle cx="{{ 50 + 27 * [1, 0.5, -0.5, -1, -0.5, 0.5][k] }}" cy="{{ 50 + 27 * [0, 0.866, 0.866, 0, -0.866, -0.866][k] }}" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                {% endfor %}
+            </svg>
+        </div>
+        <div class="w-content w-center">
+            <p class="w-kicker a" style="--i:0"><span>Your Year in Cinema</span></p>
+            <h1 class="w-year a" style="--i:1">{{ year }}</h1>
+            <p class="w-hello a" style="--i:3">Hey {{ data.name }},</p>
+            <p class="w-title a" style="--i:4">{{ year }} was a <em>cinematic</em> year for you.</p>
+            <p class="w-hint a" style="--i:6">Tap to continue</p>
+        </div>
+    </section>
+
+    {# ---------------------------------------------------- 2 numbers #}
+    <section class="w-slide" data-theme="gold">
+        <div class="w-bgword" style="font-size: {{ [60, 170 // (data.films|string|length)]|min }}cqw" aria-hidden="true">{{ data.films }}</div>
+        <div class="w-content">
+            <p class="w-kicker a" style="--i:0"><span>Your Year in Numbers</span></p>
+            <div class="w-tiles">
+                <div class="w-tile big a" style="--i:1">
+                    {{ icon('film') }}
+                    <strong data-count="{{ data.films }}">{{ data.films }}</strong>
+                    <span>{{ plural(data.films, 'film', 'films') }} watched</span>
+                </div>
+                <div class="w-tile a" style="--i:2">
+                    {{ icon('clock') }}
+                    <strong data-count="{{ t.hours_whole }}">{{ t.hours_whole }}</strong>
+                    <span>{{ plural(t.hours_whole, 'hour', 'hours') }} of cinema</span>
+                </div>
+                <div class="w-tile a" style="--i:3">
+                    {{ icon('calendar') }}
+                    <strong data-count="{{ t.days }}" data-decimals="1">{{ t.days }}</strong>
+                    <span>days of your life</span>
+                </div>
+                <div class="w-tile wide a" style="--i:4">
+                    {{ icon('chat') }}
+                    <strong data-count="{{ data.comments }}">{{ data.comments }}</strong>
+                    <span>{{ plural(data.comments, 'comment', 'comments') }} written</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ---------------------------------------------------- 3 time #}
+    <section class="w-slide" data-theme="violet">
+        <div class="w-beam" aria-hidden="true"></div>
+        <div class="w-content w-center">
+            <p class="w-kicker a" style="--i:0"><span>Your Time in the Dark</span></p>
+
+            <div class="w-ring a" style="--i:1; --pct: {{ [t.percent_of_year, 100]|min }}">
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle class="w-ring-bg" cx="50" cy="50" r="45"/>
+                    <circle class="w-ring-fg" cx="50" cy="50" r="45" pathLength="100"/>
+                </svg>
+                <div>
+                    <p class="w-ring-num"><strong data-count="{{ t.percent_of_year }}" data-decimals="1">{{ t.percent_of_year }}</strong><em>%</em></p>
+                    <span>of {{ year }}</span>
+                </div>
+            </div>
+
+            <p class="w-lead a" style="--i:2">
+                That's <b>{{ t.days_whole }} {{ plural(t.days_whole, 'day', 'days') }}
+                and {{ t.hours_rest }} {{ plural(t.hours_rest, 'hour', 'hours') }}</b>
+                in front of the screen.
+            </p>
+
+            <div class="w-trio a" style="--i:3">
+                <div><strong>{{ t.hours }}</strong><span>hours</span></div>
+                <div><strong>{{ t.days }}</strong><span>days</span></div>
+                <div><strong>{{ t.months }}</strong><span>months</span></div>
+            </div>
+
+            <p class="w-small a" style="--i:4">
+                About {{ t.workweeks }} full work {{ plural(t.workweeks, 'week', 'weeks') }}
+                {% if data.rewatches %}· including {{ data.rewatches }} {{ plural(data.rewatches, 'rewatch', 'rewatches') }}{% endif %}
+            </p>
+            {% if data.longest %}
+            <div class="w-longest a" style="--i:5">
+                {% if data.longest.poster %}<img src="https://image.tmdb.org/t/p/w185{{ data.longest.poster }}" alt="" loading="eager">{% endif %}
+                <div>
+                    <small>Longest sit</small>
+                    <b>{{ data.longest.title }}</b>
+                    <span>{{ data.longest.label }}</span>
+                </div>
+            </div>
+            {% endif %}
+            {% if t.estimated_watches %}
+            <p class="w-fine a" style="--i:6">
+                Runtime unknown for {{ t.estimated_watches }} {{ plural(t.estimated_watches, 'watch', 'watches') }}; estimated from your average.
+            </p>
+            {% endif %}
+        </div>
+    </section>
+
+    {# ---------------------------------------------------- 4 genres #}
+    {% if data.genres %}
+    <section class="w-slide" data-theme="rose">
+        {% set gword = data.genres[0].name.split(' ')[0] %}
+        <div class="w-bgword" style="font-size: {{ [60, 170 // gword|length]|min }}cqw" aria-hidden="true">{{ gword }}</div>
+        <div class="w-content">
+            <p class="w-kicker a" style="--i:0"><span>Your Favorite Genres</span></p>
+            <h2 class="w-title a" style="--i:1">
+                Mostly <em>{{ data.genres[0].name }}</em>.
+            </h2>
+            <ul class="w-bars">
+                {% for g in data.genres %}
+                <li class="a {{ 'is-first' if loop.first }}" style="--i:{{ loop.index + 1 }}">
+                    {% if g.poster %}<img class="w-thumb" src="https://image.tmdb.org/t/p/w185{{ g.poster }}" alt="" loading="eager">
+                    {% else %}<span class="w-thumb"></span>{% endif %}
+                    <div>
+                        <div class="w-bar-head">
+                            <span>{{ g.name }}</span><b>{{ g.percent }}%</b>
+                        </div>
+                        <div class="w-bar"><i style="--w: {{ g.percent }}%"></i></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+    {% endif %}
+
+    {# ---------------------------------------------------- 5 top films #}
+    {% if data.top_films %}
+    {% set first = data.top_films[0] %}
+    <section class="w-slide" data-theme="gold">
+        {% if first.backdrop %}
+        <div class="w-backdrop real" style="background-image:url('https://image.tmdb.org/t/p/w780{{ first.backdrop }}')" aria-hidden="true"></div>
+        {% elif first.poster %}
+        <div class="w-backdrop" style="background-image:url('https://image.tmdb.org/t/p/w342{{ first.poster }}')" aria-hidden="true"></div>
+        {% endif %}
+        <div class="w-content w-center">
+            <p class="w-kicker a" style="--i:0"><span>Your Top {{ data.top_films|length }} {{ plural(data.top_films|length, 'Movie', 'Movies') }}</span></p>
+
+            <div class="w-hero a" style="--i:1">
+                <span class="w-crown">№1</span>
+                {{ poster(first) }}
+            </div>
+            <div class="w-hero-meta a" style="--i:2">
+                <b>{{ first.title }}</b>
+                <span>★ {{ '%g'|format(first.score) }}{% if first.year %} · {{ first.year }}{% endif %}{% if first.watches > 1 %} · seen {{ first.watches }}×{% endif %}</span>
+            </div>
+
+            {% if data.top_films|length > 1 %}
+            <ol class="w-runners">
+                {% for f in data.top_films[1:] %}
+                <li class="a" style="--i:{{ loop.index + 2 }}">
+                    <div class="w-runner-poster">
+                        <span class="w-rank">{{ loop.index + 1 }}</span>
+                        {{ poster(f) }}
+                    </div>
+                    <b>{{ f.title }}</b>
+                    <span>★ {{ '%g'|format(f.score) }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {# ---------------------------------------------------- 6 director #}
+    {% if data.director %}
+    {% set d = data.director %}
+    <section class="w-slide" data-theme="teal">
+        <div class="w-beam" aria-hidden="true"></div>
+        <div class="w-content w-center">
+            <p class="w-kicker a" style="--i:0"><span>Your Favorite Director</span></p>
+            <div class="w-portrait a" style="--i:1">
+                <div class="w-portrait-ring" aria-hidden="true"></div>
+                <div class="w-portrait-img">{{ person_img(d.photo, d.name) }}</div>
+            </div>
+            <h2 class="w-name a" style="--i:2">{{ d.name }}</h2>
+            <p class="w-lead a" style="--i:3">
+                You spent <b data-count="{{ d.hours }}" data-decimals="{{ 0 if d.hours == d.hours|round else 1 }}">{{ d.hours }}</b>
+                {{ plural(d.hours, 'hour', 'hours') }} in {{ d.name }}'s universe.
+            </p>
+            <p class="w-small a" style="--i:4">{{ d.films }} {{ plural(d.films, 'film', 'films') }}</p>
+            <ul class="w-minis a" style="--i:5">
+                {% for film in d.movies %}{{ mini(film) }}{% endfor %}
+            </ul>
+        </div>
+    </section>
+    {% endif %}
+
+    {# ---------------------------------------------------- 7 actor #}
+    {% if data.actor %}
+    {% set a = data.actor %}
+    <section class="w-slide" data-theme="violet">
+        <div class="w-beam" aria-hidden="true"></div>
+        <div class="w-content w-center">
+            <p class="w-kicker a" style="--i:0"><span>Your Favorite Actor</span></p>
+            <div class="w-portrait a" style="--i:1">
+                <div class="w-portrait-ring" aria-hidden="true"></div>
+                <div class="w-portrait-img">{{ person_img(a.photo, a.name) }}</div>
+            </div>
+            <h2 class="w-name a" style="--i:2">{{ a.name }}</h2>
+            <p class="w-lead a" style="--i:3">
+                You watched <b data-count="{{ a.films }}">{{ a.films }}</b>
+                {{ plural(a.films, 'film', 'films') }} with them
+                — about {{ a.hours }} {{ plural(a.hours, 'hour', 'hours') }} together.
+            </p>
+            <ul class="w-minis a" style="--i:4">
+                {% for film in a.movies %}{{ mini(film) }}{% endfor %}
+            </ul>
+            {% if data.other_actors %}
+            <p class="w-small a" style="--i:5">
+                Also on repeat: {% for o in data.other_actors %}{{ o.name }}{{ ', ' if not loop.last }}{% endfor %}
+            </p>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {# ---------------------------------------------------- 8 rhythm #}
+    {% set r = data.rhythm %}
+    {% set peak = r.months|max %}
+    <section class="w-slide" data-theme="teal">
+        <div class="w-bgword" style="font-size: 60cqw" aria-hidden="true">{{ r.busiest_month[:3] }}</div>
+        <div class="w-content">
+            <p class="w-kicker a" style="--i:0"><span>Your Rhythm</span></p>
+            <h2 class="w-title a" style="--i:1">
+                <em>{{ r.busiest_month }}</em> was your month.
+            </h2>
+            <div class="w-months a" style="--i:2">
+                {% for count in r.months %}
+                <div class="{{ 'peak' if r.month_labels[loop.index0] == r.busiest_month[:3] }}">
+                    <i style="--h: {{ (count / peak * 100)|round if peak else 0 }}%"></i>
+                    <span>{{ r.month_labels[loop.index0][0] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% if r.posters %}
+            <div class="w-monthfilms a" style="--i:3">
+                <small>Watched in {{ r.busiest_month }}</small>
+                <div>{% for path in r.posters %}<img src="https://image.tmdb.org/t/p/w185{{ path }}" alt="" loading="eager">{% endfor %}</div>
+            </div>
+            {% endif %}
+            <div class="w-trio a" style="--i:4">
+                <div><strong>{{ r.busiest_month_count }}</strong><span>in {{ r.busiest_month[:3] }}</span></div>
+                <div><strong>{{ r.busiest_weekday[:3] }}</strong><span>favorite day</span></div>
+                <div><strong>{{ r.streak }}</strong><span>day {{ plural(r.streak, 'streak', 'best streak') }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    {# ---------------------------------------------------- 9 personality #}
+    {% set p = data.personality %}
+    <section class="w-slide" data-theme="ember" data-persona="{{ p.key }}">
+        {{ mosaic(data.collage) }}
+        <div class="w-beam" aria-hidden="true"></div>
+        <div class="w-content w-center">
+            <p class="w-kicker a" style="--i:0"><span>Your Cinema Personality</span></p>
+            <div class="w-medal big a" style="--i:1">
+                <i class="w-medal-spin" aria-hidden="true"></i>
+                {{ icon(PERSONA_ICON[p.key]) }}
+            </div>
+            <p class="w-hello a" style="--i:2">You are</p>
+            <h2 class="w-persona a" style="--i:3">{{ p.title }}.</h2>
+            <p class="w-lead a" style="--i:5">{{ p.tagline }}</p>
+            <div class="w-tags a" style="--i:6">
+                {% for trait in p.traits %}<span>{{ trait }}</span>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {# ---------------------------------------------------- 10 recap #}
+    <section class="w-slide" data-theme="rose">
+        <div class="w-content w-center">
+            <div class="w-ticket a" style="--i:0">
+                <div class="w-ticket-top">
+                    <div class="w-bulbs" aria-hidden="true">{% for n in range(11) %}<i style="--n:{{ n }}"></i>{% endfor %}</div>
+                    <span>ADMIT ONE</span>
+                    <b>{{ year }}</b>
+                </div>
+
+                <div class="w-ticket-main">
+                    <div class="w-ticket-who">
+                        {% if data.top_films and data.top_films[0].poster %}<img src="https://image.tmdb.org/t/p/w185{{ data.top_films[0].poster }}" alt="" loading="eager">{% endif %}
+                        <p class="w-ticket-name">{{ data.name }}<small>{{ year }} on CINEFILM</small></p>
+                    </div>
+                    <div class="w-recap-grid">
+                        <div><strong>{{ data.films }}</strong><span>films</span></div>
+                        <div><strong>{{ t.hours_whole }}</strong><span>hours</span></div>
+                        <div><strong>{{ t.days }}</strong><span>days</span></div>
+                    </div>
+                    {% if data.top_films %}<p class="w-recap-line"><i>Top pick</i><b>{{ data.top_films[0].title }}</b></p>{% endif %}
+                    {% if data.genres %}<p class="w-recap-line"><i>Genre</i><b>{{ data.genres[0].name }}</b></p>{% endif %}
+                    {% if data.director %}<p class="w-recap-line"><i>Director</i><b>{{ data.director.name }}</b></p>{% endif %}
+                    {% if data.actor %}<p class="w-recap-line"><i>Actor</i><b>{{ data.actor.name }}</b></p>{% endif %}
+                </div>
+
+                <div class="w-ticket-stub">
+                    <div>
+                        <small>I AM</small>
+                        <strong>{{ p.title }}</strong>
+                    </div>
+                    <span class="w-barcode" aria-hidden="true"></span>
+                </div>
+            </div>
+
+            <div class="w-actions a" style="--i:2">
+                <button type="button" class="w-btn" id="w-share">Share</button>
+                <button type="button" class="w-btn ghost" id="w-replay">Replay</button>
+                <a class="w-btn ghost" href="{{ profile_url }}">Profile</a>
+            </div>
+
+            {% if years|length > 1 %}
+            <div class="w-years a" style="--i:3">
+                {% for y in years %}
+                <a class="w-chip {{ 'on' if y == year }}" href="{{ url_for('wrapped.story', year=y) }}">{{ y }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <p class="w-fine" id="w-share-note" role="status" aria-live="polite"></p>
+        </div>
+    </section>
+
+    {# ---------------------------------------------------- final story: CineTwin #}
+    <section class="w-slide w-cinetwin-slide" data-theme="violet" data-last>
+        <div class="w-beam" aria-hidden="true"></div>
+        {% if twin %}
+        <div class="w-cinetwin-halo" aria-hidden="true"></div>
+        <div class="w-content w-center w-cinetwin-card">
+            <h2 class="w-kicker w-cinetwin-kicker a" style="--i:0"><span>Meet your CineTwin.</span></h2>
+
+            <div class="w-cinetwin-identity a" style="--i:1">
+                <div class="w-portrait w-cinetwin-portrait">
+                    <div class="w-portrait-ring" aria-hidden="true"></div>
+                    <div class="w-cinetwin-orbit" aria-hidden="true"></div>
+                    <div class="w-portrait-img">
+                        {% if twin.avatar_url %}
+                        <img src="{{ twin.avatar_url }}" alt="{{ twin.username }}'s profile picture">
+                        {% else %}
+                        <span>{{ twin.username[0]|upper }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <h3 class="w-name w-cinetwin-username" style="--username-size: {{ [7.4, 150 / ((twin.username|length) + 1)]|min }}cqw">@{{ twin.username }}</h3>
+                {% if twin.country %}
+                <p class="w-cinetwin-country"><span aria-hidden="true">{{ twin.country.flag }}</span>{{ twin.country.name }}</p>
+                {% endif %}
+            </div>
+
+            <div class="w-cinetwin-match a" style="--i:2">
+                <span class="w-cinetwin-score">
+                    <strong data-count="{{ twin.score }}">{{ twin.score }}</strong><em>%</em>
+                </span>
+                <span class="w-cinetwin-match-label">Taste Match</span>
+            </div>
+
+            {% if twin.connections %}
+            <div class="w-cinetwin-connections">
+                <h3 class="w-cinetwin-heading a" style="--i:3">What brings you together?</h3>
+                <ul class="w-cinetwin-list">
+                    {% for connection in twin.connections %}
+                    <li class="w-cinetwin-row a" style="--i:{{ loop.index + 3 }}">
+                        <div class="w-cinetwin-thumb">
+                            {% if connection.image_path %}
+                            <img src="https://image.tmdb.org/t/p/w185{{ connection.image_path }}" alt="" loading="eager">
+                            {% else %}
+                            {{ icon(connection.icon) }}
+                            {% endif %}
+                        </div>
+                        <div class="w-cinetwin-row-text">
+                            <span>{{ connection.label }}</span>
+                            <b title="{{ connection.name }}">{{ connection.name }}</b>
+                            <small>{{ connection.detail }}</small>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <p class="w-fine w-cinetwin-basis">Based on your current all-time taste.</p>
+            <a class="w-btn w-cinetwin-profile a" style="--i:7" href="{{ url_for('profiles.view_profile', username=twin.username) }}">View Profile ↗</a>
+        </div>
+        {% else %}
+        <div class="w-content w-center">
+            <div class="w-medal a" style="--i:0">{{ icon('film') }}</div>
+            <p class="w-kicker a" style="--i:1">CineTwin</p>
+            <h2 class="w-title a" style="--i:2">Your CineTwin is <em>out there.</em></h2>
+            <p class="w-lead a" style="--i:3">No strong match yet. As more members rate films, we will have more clues to find yours.</p>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <button type="button" class="w-tap w-prev" id="w-prev" aria-label="Previous"></button>
+    <button type="button" class="w-tap w-next" id="w-next" aria-label="Next"></button>
+</div>
+    </div>
+</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/wrapped.js', v='20261219b') }}" defer></script>
+{% endblock %}

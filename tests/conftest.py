@@ -13,6 +13,7 @@ class TestConfig(Config):
     RATELIMIT_ENABLED = False
 
     # Never send real email from the test suite.
+    EMAIL_BACKEND = "brevo"
     BREVO_API_KEY = None
     MAIL_DEFAULT_SENDER = None
 

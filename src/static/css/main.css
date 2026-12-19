@@ -2735,3 +2735,12 @@ footer {
         padding: 10px 4px !important;
     }
 }
+
+/* Wrapped nav link */
+.nav-wrapped {
+    background: linear-gradient(90deg, var(--accent-light), var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    font-weight: 700;
+}

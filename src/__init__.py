@@ -18,6 +18,7 @@ from src.routes.messages import messages
 from src.routes.movies import movies
 from src.routes.notifications import notifications
 from src.routes.profiles import profiles
+from src.routes.wrapped import wrapped
 
 
 @login_manager.user_loader
@@ -50,6 +51,7 @@ def create_app(config_class=Config):
     app.register_blueprint(profiles)
     app.register_blueprint(notifications)
     app.register_blueprint(messages)
+    app.register_blueprint(wrapped)
 
     @app.route("/")
     def index():

@@ -31,6 +31,10 @@
             <label>{{ form.display_name.label }}</label>
             {{ form.display_name(class="profile-input", placeholder="Your display name") }}
 
+            <label for="{{ form.country_code.id }}">Country (optional)</label>
+            {{ form.country_code(class="profile-input") }}
+            <p class="form-hint">If you choose a country, it may appear to another member when you are their CineTwin. Choose “Prefer not to say” to hide it. No location is detected automatically.</p>
+
             <label>{{ form.bio.label }}</label>
             {{ form.bio(class="profile-input profile-textarea", placeholder="Tell us about your relationship with cinema...") }}
 

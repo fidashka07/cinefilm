@@ -3,6 +3,7 @@ from flask_wtf.file import FileField, FileAllowed
 from wtforms import (
     BooleanField,
     PasswordField,
+    SelectField,
     StringField,
     SubmitField,
 )
@@ -15,6 +16,7 @@ from wtforms.validators import (
     ValidationError,
 )
 
+from src.countries import COUNTRY_CHOICES
 from src.models import User
 from wtforms import TextAreaField
 from wtforms.validators import Optional
@@ -104,6 +106,10 @@ class ProfileForm(FlaskForm):
     display_name = StringField(
         "Display name",
         validators=[Optional(), Length(max=60)],
+    )
+
+    country_code = SelectField(
+        "Country", choices=COUNTRY_CHOICES, validators=[Optional()]
     )
 
     bio = TextAreaField(

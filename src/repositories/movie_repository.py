@@ -2,6 +2,7 @@ from datetime import date
 
 from src.extensions import db
 from src.models import Genre, Movie
+from src.services.credits import summarize_credits
 
 
 class MovieRepository:
@@ -79,6 +80,11 @@ class MovieRepository:
 
         if data.get("runtime") is not None:
             movie.runtime = data["runtime"]
+
+        credits_summary = summarize_credits(data.get("credits"))
+
+        if credits_summary is not None:
+            movie.credits_summary = credits_summary
 
         movie.genres = [
             genre_map[genre_id]
