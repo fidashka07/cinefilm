@@ -75,6 +75,12 @@
             >
         </a>
 
+        <button type="button" class="nav-toggle" id="nav-toggle"
+                aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu">
+            <span></span><span></span><span></span>
+        </button>
+
+        <div class="nav-menu" id="nav-menu">
         <nav class="nav-links">
             <a href="/">Discover</a>
             <a href="#trending">Trending</a>
@@ -134,6 +140,7 @@
     {% endif %}
 
 </div>
+        </div>
 
     </header>
 
@@ -195,6 +202,26 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => loader.remove(), 750);
     }, 2000);
 });
+</script>
+
+<script>
+(function () {
+    const toggle = document.getElementById("nav-toggle");
+    const header = document.querySelector(".navbar");
+    if (!toggle || !header) return;
+
+    function setOpen(open) {
+        header.classList.toggle("nav-open", open);
+        document.body.classList.toggle("nav-locked", open);
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+
+    toggle.addEventListener("click", () => setOpen(!header.classList.contains("nav-open")));
+    header.querySelectorAll(".nav-menu a").forEach(a => a.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); });
+    window.matchMedia("(min-width: 901px)").addEventListener("change", e => { if (e.matches) setOpen(false); });
+})();
 </script>
 
     {% block scripts %}{% endblock %}

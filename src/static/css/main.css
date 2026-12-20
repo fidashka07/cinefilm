@@ -2744,3 +2744,305 @@ footer {
     color: transparent !important;
     font-weight: 700;
 }
+
+
+/* ========================================
+   MOBILE NAVIGATION (hamburger menu)
+======================================== */
+
+.nav-toggle {
+    display: none;
+}
+
+.nav-menu {
+    display: contents;
+}
+
+@media (max-width: 1100px) {
+
+    .navbar {
+        min-height: 0;
+        height: 72px;
+        padding: 0 5%;
+        flex-wrap: nowrap;
+        gap: 12px;
+        z-index: 60;
+        /* backdrop-filter would trap the fixed menu inside the 72px bar */
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: #100f12;
+    }
+
+    .logo {
+        width: 140px;
+        height: 56px;
+    }
+
+    .nav-toggle {
+        display: inline-flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        width: 46px;
+        height: 46px;
+        padding: 0;
+        margin-left: auto;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .nav-toggle span {
+        display: block;
+        width: 20px;
+        height: 2px;
+        border-radius: 2px;
+        background: #fff;
+        transition: transform .25s, opacity .2s;
+    }
+
+    .navbar.nav-open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .navbar.nav-open .nav-toggle span:nth-child(2) { opacity: 0; }
+    .navbar.nav-open .nav-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .nav-menu {
+        display: none;
+        position: fixed;
+        top: 72px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 12px 5% 40px;
+        background: #100f12;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .navbar.nav-open .nav-menu {
+        display: flex;
+    }
+
+    body.nav-locked {
+        overflow: hidden;
+    }
+
+    .nav-menu .nav-links {
+        order: 0;
+        width: 100%;
+        flex-direction: column;
+        gap: 0;
+        overflow: visible;
+        padding: 0;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+    }
+
+    .nav-menu .nav-actions {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    .nav-menu .nav-links a,
+    .nav-menu .nav-actions > a,
+    .nav-menu .nav-actions .login-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 52px;
+        padding: 0 4px;
+        font-size: 17px;
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, .06);
+    }
+
+    .nav-menu .nav-actions form {
+        width: 100%;
+    }
+
+    .nav-menu .nav-actions form .login-link {
+        width: 100%;
+        background: none;
+        border: 0;
+        border-bottom: 0;
+        cursor: pointer;
+    }
+
+    .nav-menu .nav-actions .signup-btn {
+        margin-top: 14px;
+        min-height: 52px;
+        padding: 0 20px;
+        justify-content: center;
+        border-bottom: 0;
+    }
+}
+
+
+/* ========================================
+   MOBILE HARDENING (all pages)
+======================================== */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img, video, canvas, svg {
+    max-width: 100%;
+}
+
+body {
+    overflow-x: clip; /* safety net: never allow sideways page scroll */
+}
+
+@media (max-width: 700px) {
+
+    /* 16px+ inputs stop iOS Safari zooming in on focus */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* Home: community banner was wider than the screen */
+    .community-banner {
+        width: auto;
+        margin: 40px 5% 60px;
+        padding: 32px 22px;
+    }
+
+    .community-banner h2 {
+        font-size: 30px;
+    }
+
+    footer {
+        padding: 40px 5%;
+    }
+
+    /* Profile tabs: one swipeable row instead of overflowing */
+    .profile-tabs {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .profile-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .profile-tabs a {
+        flex: 0 0 auto;
+        padding: 10px 16px;
+        letter-spacing: 1.2px;
+        white-space: nowrap;
+    }
+
+    /* Hero: keep the giant headline inside the screen */
+    .hero h1 {
+        font-size: clamp(42px, 13vw, 64px);
+    }
+
+    .hero {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 700px) {
+
+    /* "Made for your taste" grid: cards must fit their column */
+    .for-you-grid .movie-card {
+        width: 100%;
+        max-width: 100%;
+        flex: none;
+        padding: 10px 9px 12px;
+    }
+
+    .for-you-grid .movie-info h3,
+    .for-you-grid .movie-info .movie-title {
+        overflow-wrap: anywhere;
+    }
+
+    /* Profile section headings: stack eyebrow over title */
+    .section-heading {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+}
+
+@media (max-width: 700px) {
+    /* Swipeable film strips: smaller cards so the next one peeks in */
+    .film-track .movie-card {
+        flex: 0 0 172px;
+    }
+}
+
+/* Banner used width:100% plus side margins, pushing the page wider than the screen */
+.community-banner {
+    width: auto;
+}
+
+/* Movie details modal on phones: single column, near full screen */
+@media (max-width: 700px) {
+
+    .modal-content {
+        width: 100%;
+        max-height: 92vh;
+        max-height: 92dvh;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-hero {
+        min-height: 220px;
+    }
+
+    .modal-title {
+        left: 18px;
+        right: 62px;
+        bottom: 16px;
+    }
+
+    .modal-title h2 {
+        font-size: 26px;
+        line-height: 1.15;
+        margin: 8px 0;
+    }
+
+    .modal-details {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 14px 18px 32px;
+    }
+
+    .modal-poster {
+        width: 120px;
+        justify-self: start;
+    }
+
+    .modal-description,
+    .modal-description > * {
+        min-width: 0;
+    }
+
+    .modal-description > p {
+        font-size: 15px;
+    }
+
+    .modal-close {
+        width: 44px;
+        height: 44px;
+        top: 12px;
+        right: 12px;
+    }
+}
