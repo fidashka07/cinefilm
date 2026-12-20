@@ -3063,3 +3063,12 @@ body {
         flex-shrink: 0;
     }
 }
+
+@media (max-width: 700px) {
+    /* Search box had a fixed 480px width that beat the mobile rule on small phones */
+    .search-box {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+}
