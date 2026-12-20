@@ -188,3 +188,19 @@
     flex-wrap: wrap;
     align-items: center;
 }
+
+@media (max-width: 600px) {
+    .chat-form {
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .chat-form textarea {
+        flex: 1 1 100%;
+        min-height: 72px;
+    }
+
+    .chat-form .follow-btn {
+        margin-left: auto;
+    }
+}
