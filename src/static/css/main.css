@@ -3046,3 +3046,20 @@ body {
         right: 12px;
     }
 }
+
+/* Mobile menu: always scrollable so every link (Wrapped, Messages, Log out...) can be reached */
+@media (max-width: 1100px) {
+    .nav-menu {
+        bottom: auto;
+        height: auto;
+        max-height: calc(100vh - 72px);
+        max-height: calc(100dvh - 72px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    }
+
+    .nav-menu > * {
+        flex-shrink: 0;
+    }
+}
