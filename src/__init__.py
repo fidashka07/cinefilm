@@ -1,4 +1,5 @@
 from flask import Flask, render_template
+from markupsafe import escape
 
 from src import models
 from src.config import Config
@@ -63,6 +64,6 @@ def create_app(config_class=Config):
     @app.route("/greet/<name>")
     def greet(name):
         """Returns a personalized greeting. Updated for PW7 deployment test."""
-        return f"Hello, {name}!"
+        return f"Hello, {escape(name)}!"
 
     return app
