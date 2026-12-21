@@ -9,9 +9,40 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ready-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 [![CI](https://github.com/fidashka07/cinefilm/actions/workflows/ci.yml/badge.svg)](https://github.com/fidashka07/cinefilm/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-354%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-391%20passing-brightgreen)
 
 </div>
+
+---
+
+## 🔗 Links
+
+- **Live app:** https://cinefilm-c1ec.onrender.com
+- **Video presentation:** _link to be added after recording_
+
+| Segment | Timestamp |
+|---|---|
+| Introduction | TBD |
+| PW#1–2 Repository | TBD |
+| PW#2, PW#5 App and Docker | TBD |
+| PW#3–4 Tests and blocked pull request | TBD |
+| Design patterns | TBD |
+| PW#4, 6, 7 Commit to production | TBD |
+| PW#8 Failure and rollback | TBD |
+| Wrap-up | TBD |
+
+---
+
+## 🚦 Pipeline
+
+```mermaid
+flowchart LR
+    A[Branch] --> B[Pull request] --> C[CI: pytest] --> D[Merge to main]
+    D --> E[CD: image to GHCR]
+    D --> F[Render auto-deploy]
+    F --> G[UptimeRobot monitoring]
+    G -->|failure| H[Rollback in Render]
+```
 
 ---
 
@@ -76,7 +107,7 @@ src/
 ├── templates/  static/  # Jinja2, CSS, JS
 migrations/              # Alembic versions
 scripts/                 # cron-style jobs: update movies, send notifications
-tests/                   # 354 tests
+tests/                   # 391 tests
 ```
 
 ---
@@ -142,7 +173,8 @@ python run.py            # http://localhost:5000
 
 ```bash
 docker build -t cinefilm .
-docker run -p 5000:5000 --env-file .env cinefilm
+docker run --rm -p 5000:5000 --env-file .env cinefilm sh -c "flask --app run db upgrade && python run.py"
+docker run --rm cinefilm pytest    # run the tests inside Docker
 ```
 
 ---
@@ -152,7 +184,6 @@ docker run -p 5000:5000 --env-file .env cinefilm
 ```bash
 pytest                       # run the whole suite
 pytest --cov=src             # with coverage
-ruff check .                 # lint
 ```
 
 The suite covers models, repositories, services, routes, authentication, notifications, messaging, Taste Match and the gateway patterns. External services are always faked.
@@ -171,13 +202,15 @@ The suite covers models, repositories, services, routes, authentication, notific
 
 ---
 
-## 👥 Team
+## 👥 Team and contributions
 
-| Name | Role |
-|------|------|
-| _Member 1_ | _e.g. backend, authentication_ |
-| _Member 2_ | _e.g. social features, messaging_ |
-| _Member 3_ | _e.g. frontend, profiles_ |
+| Name | GitHub | Contribution |
+|---|---|---|
+| Fidan Mammadli | `fidashka07` | Project setup and Flask app (PW1, PW2); main features: profiles, recommendations, notifications, email, admin badges; database deployment setup; tests (PW3); first CI workflow (PW4) |
+| Aziza Cafarova | `aziza078` | Branches and pull requests (PW1); design patterns, mobile layout, security fix (PW2); storage and email tests (PW3); CI update (PW4); Docker (PW5); CD to GHCR (PW6); Render deployment test (PW7) |
+| Gulzar Mammadli | `gmammadli` | Branches and pull requests (PW1); route tests (PW3); CI workflow updates (PW4) |
+| Nuray Rzali | `NurayRzali` | Branches and pull requests (PW1); CINEFILM Wrapped and CineTwin (PW2) with tests (PW3); Render deployment test (PW7); monitoring and rollback documentation (PW8); PW1–PW8 notes |
+| Jansu Najafzade | `najafzadac` | Branches and pull requests (PW1); comments and likes, people search, direct messages, Taste Match, "Not interested" (PW2); tests for these features (PW3) |
 
 ## 📄 License
 
