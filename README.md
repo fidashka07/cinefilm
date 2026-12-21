@@ -8,7 +8,7 @@
 ![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ready-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+[![CI](https://github.com/fidashka07/cinefilm/actions/workflows/ci.yml/badge.svg)](https://github.com/fidashka07/cinefilm/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/tests-354%20passing-brightgreen)
 
 </div>
