@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🎬 CINEFILM
+# CINEFILM
 
-**A social movie platform: discover films, keep a diary, rate and review, follow friends, and find out how well your taste matches theirs.**
+**A social movie platform: discover films, keep a diary, rate and review, follow friends, and measure how closely your taste matches theirs.**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask)
@@ -15,7 +15,7 @@
 
 ---
 
-## 🔗 Links
+## Links
 
 - **Live app:** https://cinefilm-c1ec.onrender.com
 - **Video presentation:** _link to be added after recording_
@@ -33,7 +33,7 @@
 
 ---
 
-## 🚦 Pipeline
+## Pipeline
 
 ```mermaid
 flowchart LR
@@ -46,23 +46,23 @@ flowchart LR
 
 ---
 
-## ✨ Features
+## Features
 
 | Area | What you can do |
 |------|-----------------|
-| 🔎 **Discovery** | Browse movies by category, get a random pick, mood-based and "For You" recommendations |
-| 📓 **Library** | Watchlist, ratings, reviews, a film diary, and a personal Top 5 |
-| 👥 **Social** | Follow members, comment (with images and GIFs), like, and send direct messages |
-| 💘 **Taste Match** | A 0 to 100 compatibility score between two members, built from genres, shared favourites and rating agreement |
-| 🔔 **Notifications** | In-app and email alerts for new followers and for watchlist release reminders |
-| 🛡️ **Admin** | Dashboard with data views and badges |
-| 🎨 **Profiles** | Avatars, selectable themes and visual effects |
+| **Discovery** | Browse movies by category, get a random pick, mood-based and "For You" recommendations |
+| **Library** | Watchlist, ratings, reviews, a film diary, and a personal Top 5 |
+| **Social** | Follow members, comment (with images and GIFs), like, and send direct messages |
+| **Taste Match** | A 0 to 100 compatibility score between two members, built from genres, shared favourites and rating agreement |
+| **Notifications** | In-app and email alerts for new followers and for watchlist release reminders |
+| **Admin** | Dashboard with data views and badges |
+| **Profiles** | Avatars, selectable themes and visual effects |
 
 Movie data comes from the [TMDB API](https://www.themoviedb.org/documentation/api).
 
 ---
 
-## 🧱 Tech stack
+## Tech stack
 
 | Layer | Technology |
 |-------|------------|
@@ -79,7 +79,7 @@ Movie data comes from the [TMDB API](https://www.themoviedb.org/documentation/ap
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 The app is layered so each part has one job and depends only on the layer below it.
 
@@ -112,7 +112,7 @@ tests/                   # 391 tests
 
 ---
 
-## 🧩 Design patterns
+## Design patterns
 
 | # | Pattern | Where | Why it is here |
 |---|---------|-------|----------------|
@@ -135,12 +135,12 @@ app.config["EMAIL_BACKEND"] = "console"       # emails are logged, not sent
 
 ---
 
-## 🚀 Getting started
+## Getting started
 
 ### 1. Clone and install
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/fidashka07/cinefilm.git
 cd cinefilm
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -179,7 +179,7 @@ docker run --rm cinefilm pytest    # run the tests inside Docker
 
 ---
 
-## 🧪 Testing and quality
+## Testing and quality
 
 ```bash
 pytest                       # run the whole suite
@@ -188,12 +188,12 @@ pytest --cov=src             # with coverage
 
 The suite covers models, repositories, services, routes, authentication, notifications, messaging, Taste Match and the gateway patterns. External services are always faked.
 
-## 🔄 CI / CD
+## CI / CD
 
 - **CI** (`.github/workflows/ci.yml`): installs dependencies and runs `pytest` on every push and pull request to `main`.
 - **CD** (`.github/workflows/cd.yml`): on every push to `main`, builds the Docker image and publishes it to GitHub Container Registry.
 
-## ⏱️ Scheduled jobs
+## Scheduled jobs
 
 | Script | Purpose |
 |--------|---------|
@@ -202,7 +202,7 @@ The suite covers models, repositories, services, routes, authentication, notific
 
 ---
 
-## 👥 Team and contributions
+## Team and contributions
 
 | Name | GitHub | Contribution |
 |---|---|---|
@@ -212,6 +212,6 @@ The suite covers models, repositories, services, routes, authentication, notific
 | Nuray Rzali | `NurayRzali` | Branches and pull requests (PW1); CINEFILM Wrapped and CineTwin (PW2) with tests (PW3); Render deployment test (PW7); monitoring and rollback documentation (PW8); PW1–PW8 notes |
 | Jansu Najafzade | `najafzadac` | Branches and pull requests (PW1); comments and likes, people search, direct messages, Taste Match, "Not interested" (PW2); tests for these features (PW3) |
 
-## 📄 License
+## License
 
 Educational project.
