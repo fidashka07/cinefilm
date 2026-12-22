@@ -17,19 +17,20 @@
 
 ## Links
 
-- **Live app:** https://cinefilm-c1ec.onrender.com
-- **Video presentation:** _link to be added after recording_
+- GitHub repository: https://github.com/fidashka07/cinefilm
+Live application: https://cinefilm-c1ec.onrender.com
+Video presentation: https://youtu.be/cDn_h3PB80g
 
 | Segment | Timestamp |
 |---|---|
-| Introduction | TBD |
-| PW#1–2 Repository | TBD |
-| PW#2, PW#5 App and Docker | TBD |
-| PW#3–4 Tests and blocked pull request | TBD |
-| Design patterns | TBD |
-| PW#4, 6, 7 Commit to production | TBD |
-| PW#8 Failure and rollback | TBD |
-| Wrap-up | TBD |
+| Introduction | 00:01 |
+| PW#1–2 Repository | 01:09 |
+| PW#2, PW#5 App and Docker | 03:53 |
+| PW#3–4 Tests and blocked pull request | 05:27 |
+| Design patterns | 07:41 |
+| PW#4, 6, 7 Commit to production | 08:56 |
+| PW#8 Failure and rollback | 12:57 |
+| Wrap-up | 14:11 |
 
 ---
 
