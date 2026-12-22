@@ -1,3 +1,4 @@
+import os
 from flask import Flask, render_template
 from markupsafe import escape
 
@@ -58,6 +59,9 @@ def create_app(config_class=Config):
 
     @app.route("/")
     def index():
+        if os.getenv("RENDER") == "true" :
+            raise RuntimeError ("Pw8 demo failure")
+            
         return render_template("index.html")
 
 
