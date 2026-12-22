@@ -19,7 +19,7 @@
 
 - GitHub repository: https://github.com/fidashka07/cinefilm
 Live application: https://cinefilm-c1ec.onrender.com
-Video presentation: https://youtu.be/cDn_h3PB80g
+Video presentation: https://youtu.be/UDpQnQzF-Ug
 
 | Segment | Timestamp |
 |---|---|
@@ -29,8 +29,8 @@ Video presentation: https://youtu.be/cDn_h3PB80g
 | PW#3–4 Tests and blocked pull request | 05:27 |
 | Design patterns | 07:41 |
 | PW#4, 6, 7 Commit to production | 08:56 |
-| PW#8 Failure and rollback | 12:57 |
-| Wrap-up | 14:11 |
+| PW#8 Failure and rollback | 12:20 |
+| Wrap-up | 14:20 |
 
 ---
 
@@ -44,6 +44,16 @@ flowchart LR
     F --> G[UptimeRobot monitoring]
     G -->|failure| H[Rollback in Render]
 ```
+Pipeline workflow
+
+    1.A developer creates a feature branch and commits changes.
+    2.A pull request is opened towards the main branch.
+    3.GitHub Actions runs the CI workflow (ci.yml), including automated tests.
+    4.After the pull request is approved and merged into main, the CD workflow (cd.yml) builds the Docker image.
+    5.The Docker image is published to GitHub Container Registry (GHCR).
+    6.Render detects the new version and deploys the application.
+    7.UptimeRobot monitors the availability of the live application.
+    8.If a deployment causes a failure, the previous working deployment can be restored using Render rollback.
 
 ---
 
@@ -189,17 +199,62 @@ pytest --cov=src             # with coverage
 
 The suite covers models, repositories, services, routes, authentication, notifications, messaging, Taste Match and the gateway patterns. External services are always faked.
 
+## Running tests locally
+
+Activate the virtual environment and install dependencies:
+pip install -r requirements.txt
+
+Run all tests:
+pytest
+
+Run tests with coverage:
+pytest --cov=src
+
+Running tests with Docker
+
+Build the image:
+docker build -t cinefilm .
+
+Run the test suite:
+docker run --rm cinefilm pytest
+
 ## CI / CD
 
-- **CI** (`.github/workflows/ci.yml`): installs dependencies and runs `pytest` on every push and pull request to `main`.
-- **CD** (`.github/workflows/cd.yml`): on every push to `main`, builds the Docker image and publishes it to GitHub Container Registry.
+## Continuous Integration (PW#4)
 
-## Scheduled jobs
+GitHub Actions automatically runs the CI workflow on pushes and pull requests to the main branch.
+The workflow installs project dependencies, runs automated tests and checks code quality.
+Workflow: .github/workflows/ci.yml
+View CI workflow
 
-| Script | Purpose |
-|--------|---------|
-| `scripts/update_movies.py` | Refresh movie data from TMDB |
-| `scripts/send_notifications.py` | Deliver watchlist release alerts |
+## Continuous Delivery (PW#6)
+
+After changes are merged into main, the CD workflow builds the Docker image and publishes it to GitHub Container Registry (GHCR).
+Workflow: .github/workflows/cd.yml
+Docker images are stored in GHCR.
+
+## Continuous Deployment (PW#7)
+
+Render is connected to the project repository and automatically deploys new changes.
+Live application: https://cinefilm-c1ec.onrender.com
+
+---
+
+## Monitoring and rollback
+
+The production application is monitored using UptimeRobot.
+
+UptimeRobot checks the availability of the live application:
+https://cinefilm-c1ec.onrender.com
+
+If a deployment causes an application failure:
+
+1.The error can be investigated using Render deployment logs.
+2.UptimeRobot detects that the application is unavailable.
+3.The previous working deployment can be restored using Render's rollback functionality.
+4.The live application is checked again to confirm recovery.
+
+The failure and recovery process is demonstrated in the video presentation.
 
 ---
 
