@@ -18,8 +18,8 @@
 ## Links
 
 - GitHub repository: https://github.com/fidashka07/cinefilm
-Live application: https://cinefilm-c1ec.onrender.com
-Video presentation: https://youtu.be/UDpQnQzF-Ug
+- Live application: https://cinefilm-c1ec.onrender.com
+- Video presentation: https://youtu.be/UDpQnQzF-Ug
 
 | Segment | Timestamp |
 |---|---|
@@ -249,10 +249,10 @@ https://cinefilm-c1ec.onrender.com
 
 If a deployment causes an application failure:
 
-1.The error can be investigated using Render deployment logs.
-2.UptimeRobot detects that the application is unavailable.
-3.The previous working deployment can be restored using Render's rollback functionality.
-4.The live application is checked again to confirm recovery.
+- The error can be investigated using Render deployment logs.
+- UptimeRobot detects that the application is unavailable.
+- The previous working deployment can be restored using Render's rollback functionality.
+- The live application is checked again to confirm recovery.
 
 The failure and recovery process is demonstrated in the video presentation.
 
